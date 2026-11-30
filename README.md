@@ -4,7 +4,7 @@ Keep a Minecraft world going with friends without running a dedicated server.
 
 ## Install
 
-SharedWorld Retro currently supports Fabric on Minecraft `1.12.2` and `1.7.10`.
+SharedWorld Retro currently supports Forge on Minecraft `1.12.2` and `1.7.10`.
 
 To use it, install:
 
