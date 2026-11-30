@@ -1,16 +1,15 @@
-# SharedWorld
+# SharedWorld Retro
 
 Keep a Minecraft world going with friends without running a dedicated server.
 
 ## Install
 
-SharedWorld currently supports Fabric on Minecraft `1.20`-`1.20.1`, `1.21`-`1.21.11`, and `26.1`-`26.3`.
+SharedWorld Retro currently supports Fabric on Minecraft `1.12.2` and `1.7.10`.
 
 To use it, install:
 
-- SharedWorld
-- Fabric API
-- `e4mc 6.2.1` (Minecraft 26.x needs the `-fabric-modern` variant)
+- SharedWorld Retro
+- `e4mc retro`
 
 If you create a SharedWorld, you will also need to link Google Drive so the mod
 can store that world's backups and handoff data in the app data folder.
