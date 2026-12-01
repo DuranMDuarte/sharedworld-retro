@@ -18,7 +18,7 @@ SharedWorld Retro targets the following Minecraft versions:
 To use it, install:
 
 - SharedWorld Retro
-- [e4mc Retro](https://github.com/xhyrom/e4mc-retro).
+- [e4mc-retro](https://github.com/xhyrom/e4mc-retro)
 
 ## Usage
 
@@ -40,8 +40,11 @@ AI assistance is disclosed for transparency.
 
 ## Credits
 
-- **Original author:** [pmarinroig](https://github.com/pmarinroig) – Creator and original developer of SharedWorld.
-- **Backport maintainer:** [DuranMDuarte] – Backport development and maintenance.
+- **Original author:** [pmarinroig](https://github.com/pmarinroig) – Creator and original developer of [SharedWorld](https://github.com/pmarinroig/sharedworld).
+- **e4mc:** [vgskye](https://github.com/vgskye) – Creator and original developer of [e4mc](https://github.com/vgskye/e4mc-minecraft-architectury).
+- **e4mc-retro:** [xhyrom](https://github.com/xhyrom) – Developer of [e4mc-retro](https://github.com/xhyrom/e4mc-retro).
+- **Backport maintainer:** DuranMDuarte
+- **Backport tester:** Sr_VitorB
 - **AI development assistance:** Claude by Anthropic.
 
 All credit for the original SharedWorld project belongs to its original creator.
