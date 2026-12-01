@@ -18,7 +18,7 @@ SharedWorld Retro targets the following Minecraft versions:
 To use it, install:
 
 - SharedWorld Retro
-- Any required dependencies specified in the corresponding release notes.
+- [e4mc Retro](https://github.com/xhyrom/e4mc-retro).
 
 ## Usage
 
@@ -74,8 +74,4 @@ This is an independent community backport maintained in free time. A bit of effo
 
 ## License
 
-This project retains the original project's MIT License.
-
-[MIT](./LICENSE)
-
-Original copyright notices and license terms are preserved. See the LICENSE file for the complete license text.
+This project retains the original project's [MIT](./LICENSE) License.
