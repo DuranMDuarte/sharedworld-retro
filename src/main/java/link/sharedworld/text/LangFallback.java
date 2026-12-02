@@ -5,23 +5,27 @@ import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
+import java.util.Locale;
 import java.util.Map;
 
 /**
  * Reads SharedWorld's own .lang files straight from the mod jar. Used when Minecraft's resource
  * manager did not load the mod's language domain, so screens never show raw keys.
+ *
+ * Minecraft 1.7.10 names language files xx_YY.lang (uppercase region) and looks them up
+ * case-sensitively; the build renames the shared lower-case sources accordingly (see addon.gradle).
  */
 public final class LangFallback {
+    private static final String DEFAULT_LANGUAGE = "en_US";
     private static final Map<String, Map<String, String>> CACHE = new HashMap<String, Map<String, String>>();
 
     private LangFallback() {
     }
 
     public static synchronized String translate(String languageCode, String key, Object[] args) {
-        String code = languageCode == null ? "en_us" : languageCode.toLowerCase(java.util.Locale.ROOT);
-        String pattern = load(code).get(key);
+        String pattern = load(normalize(languageCode)).get(key);
         if (pattern == null) {
-            pattern = load("en_us").get(key);
+            pattern = load(DEFAULT_LANGUAGE).get(key);
         }
         if (pattern == null) {
             return null;
@@ -31,6 +35,19 @@ public final class LangFallback {
         } catch (RuntimeException exception) {
             return pattern;
         }
+    }
+
+    /** "pt_br" / "PT_BR" / "pt_BR" -> "pt_BR". */
+    private static String normalize(String code) {
+        if (code == null || code.isEmpty()) {
+            return DEFAULT_LANGUAGE;
+        }
+        int separator = code.indexOf('_');
+        if (separator < 0) {
+            return code.toLowerCase(Locale.ROOT);
+        }
+        return code.substring(0, separator).toLowerCase(Locale.ROOT) + "_"
+                + code.substring(separator + 1).toUpperCase(Locale.ROOT);
     }
 
     private static Map<String, String> load(String code) {
