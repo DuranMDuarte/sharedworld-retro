@@ -1,0 +1,9 @@
+/*
+ * Add your dependencies here. See the GTNH ExampleMod1.7.10 template for the supported configurations
+ * (api, implementation, compileOnly, devOnlyNonPublishable, ...).
+ *
+ * SharedWorld Retro needs nothing beyond what Minecraft 1.7.10 already ships (Gson, Guava, log4j2, netty).
+ * e4mc-retro is not a compile dependency: it is detected at runtime by mod id (see SharedWorldE4mcCompatibility).
+ */
+dependencies {
+}
