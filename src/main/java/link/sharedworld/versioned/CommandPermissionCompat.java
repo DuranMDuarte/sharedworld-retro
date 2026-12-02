@@ -7,6 +7,6 @@ public final class CommandPermissionCompat {
     }
 
     public static boolean hasAdminCommandPermission(ICommandSender sender) {
-        return sender.canUseCommand(3, "sharedworld");
+        return sender.canCommandSenderUseCommand(3, "sharedworld");
     }
 }
