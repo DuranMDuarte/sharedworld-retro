@@ -7,14 +7,17 @@ import link.sharedworld.host.MemberCommandGrant;
 import link.sharedworld.host.SharedWorldHostingManager;
 import link.sharedworld.text.Component;
 import link.sharedworld.util.J8;
+import link.sharedworld.versioned.ServerTaskCompat;
+import cpw.mods.fml.common.event.FMLServerStartingEvent;
 import net.minecraft.command.CommandBase;
+import net.minecraft.command.CommandHandler;
 import net.minecraft.command.CommandException;
 import net.minecraft.command.ICommandSender;
+import net.minecraft.command.PlayerSelector;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.text.TextComponentString;
-import net.minecraft.util.text.TextFormatting;
+import net.minecraft.util.ChatComponentText;
+import net.minecraft.util.EnumChatFormatting;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -26,10 +29,10 @@ import java.util.concurrent.Executor;
 import java.util.function.Supplier;
 
 /**
- * SharedWorld's in-game commands on the hosted integrated server (Forge 1.12.2).
+ * SharedWorld's in-game commands on the hosted integrated server (Forge 1.7.10).
  *
- * /op, /deop and /ban are not registered on integrated servers in 1.12.2, so the
- * literals are free; /kick is registered only when the server lacks it. All of them
+ * /op, /deop and /ban are registered with the same literals as vanilla's dedicated-server commands
+ * (registering by name replaces them); /kick is registered only when the server lacks it. All of them
  * are gated at runtime on the dev-session bridge, so outside a hosted shared world
  * they refuse. Vanilla /ban and /whitelist mutations (re-added by e4mc-retro) are
  * rerouted through {@link #interceptVanillaCommand}, called from Forge's CommandEvent.
@@ -109,7 +112,7 @@ public final class SharedWorldCommands {
     }
 
     /** Registers the commands on a starting (integrated) server. */
-    public static void registerCommands(net.minecraftforge.fml.common.event.FMLServerStartingEvent event) {
+    public static void registerCommands(FMLServerStartingEvent event) {
         BanCommandWiring wiring = banWiring;
         if (wiring == null || event.getServer().isDedicatedServer()) {
             return;
@@ -117,19 +120,21 @@ public final class SharedWorldCommands {
         event.registerServerCommand(new OwnerCommand("op", "player", wiring));
         event.registerServerCommand(new OwnerCommand("deop", "player", wiring));
         event.registerServerCommand(new OwnerCommand("ban", "player", wiring));
-        if (!event.getServer().getCommandManager().getCommands().containsKey("kick")) {
+        Object manager = event.getServer().getCommandManager();
+        boolean hasKick = manager instanceof CommandHandler && ((CommandHandler) manager).getCommands().containsKey("kick");
+        if (!hasKick) {
             event.registerServerCommand(new KickCommand(wiring));
         }
     }
 
     private static void fail(ICommandSender sender, Component message) {
-        TextComponentString text = new TextComponentString(message.getString());
-        text.getStyle().setColor(TextFormatting.RED);
-        sender.sendMessage(text);
+        ChatComponentText text = new ChatComponentText(message.getString());
+        text.getChatStyle().setColor(EnumChatFormatting.RED);
+        sender.addChatMessage(text);
     }
 
     private static void success(ICommandSender sender, Component message) {
-        sender.sendMessage(new TextComponentString(message.getString()));
+        sender.addChatMessage(new ChatComponentText(message.getString()));
     }
 
     private static boolean senderIsHostingOwner(ICommandSender sender) {
@@ -149,7 +154,14 @@ public final class SharedWorldCommands {
                 names.add(grant.playerName());
             }
         }
-        return args.length == 1 ? CommandBase.getListOfStringsMatchingLastWord(args, names) : new ArrayList<String>();
+        if (args.length != 1) {
+            return new ArrayList<String>();
+        }
+        List<String> matches = new ArrayList<String>();
+        for (Object match : CommandBase.getListOfStringsMatchingLastWord(args, names.toArray(new String[0]))) {
+            matches.add(String.valueOf(match));
+        }
+        return matches;
     }
 
     private static final class OwnerCommand extends CommandBase {
@@ -162,12 +174,12 @@ public final class SharedWorldCommands {
         }
 
         @Override
-        public String getName() {
+        public String getCommandName() {
             return this.name;
         }
 
         @Override
-        public String getUsage(ICommandSender sender) {
+        public String getCommandUsage(ICommandSender sender) {
             return "/" + this.name + " <player>";
         }
 
@@ -177,20 +189,22 @@ public final class SharedWorldCommands {
         }
 
         @Override
-        public boolean checkPermission(MinecraftServer server, ICommandSender sender) {
+        public boolean canCommandSenderUseCommand(ICommandSender sender) {
             return senderIsHostingOwner(sender);
         }
 
         @Override
-        public List<String> getTabCompletions(MinecraftServer server, ICommandSender sender, String[] args, BlockPos pos) {
+        @SuppressWarnings("rawtypes")
+        public List addTabCompletionOptions(ICommandSender sender, String[] args) {
             return memberNames(args);
         }
 
         @Override
-        public void execute(MinecraftServer server, ICommandSender sender, String[] args) throws CommandException {
+        public void processCommand(ICommandSender sender, String[] args) throws CommandException {
             if (args.length < 1) {
-                throw new net.minecraft.command.WrongUsageException(getUsage(sender));
+                throw new net.minecraft.command.WrongUsageException(getCommandUsage(sender));
             }
+            MinecraftServer server = MinecraftServer.getServer();
             if ("ban".equals(this.name)) {
                 executeBanByName(server, sender, args[0], this.wiring);
             } else {
@@ -207,12 +221,12 @@ public final class SharedWorldCommands {
         }
 
         @Override
-        public String getName() {
+        public String getCommandName() {
             return "kick";
         }
 
         @Override
-        public String getUsage(ICommandSender sender) {
+        public String getCommandUsage(ICommandSender sender) {
             return "/kick <player> [reason]";
         }
 
@@ -222,21 +236,35 @@ public final class SharedWorldCommands {
         }
 
         @Override
-        public boolean checkPermission(MinecraftServer server, ICommandSender sender) {
+        public boolean canCommandSenderUseCommand(ICommandSender sender) {
             return SharedWorldDevSessionBridge.isHostingSharedWorld()
                     && link.sharedworld.versioned.CommandPermissionCompat.hasAdminCommandPermission(sender);
         }
 
         @Override
-        public void execute(MinecraftServer server, ICommandSender sender, String[] args) throws CommandException {
+        public void processCommand(ICommandSender sender, String[] args) throws CommandException {
             if (args.length < 1) {
-                throw new net.minecraft.command.WrongUsageException(getUsage(sender));
+                throw new net.minecraft.command.WrongUsageException(getCommandUsage(sender));
             }
             StringBuilder reason = new StringBuilder();
             for (int i = 1; i < args.length; i++) {
                 reason.append(i > 1 ? " " : "").append(args[i]);
             }
-            kickPlayers(sender, getPlayers(server, sender, args[0]), reason.length() == 0 ? null : reason.toString(), this.wiring.hostingManager());
+            kickPlayers(sender, selectPlayers(sender, args[0]), reason.length() == 0 ? null : reason.toString(), this.wiring.hostingManager());
+        }
+
+        /** Name, selector (@a, @p ...) or UUID -> online players. */
+        private static List<EntityPlayerMP> selectPlayers(ICommandSender sender, String argument) throws CommandException {
+            List<EntityPlayerMP> targets = new ArrayList<EntityPlayerMP>();
+            EntityPlayerMP[] matched = PlayerSelector.matchPlayers(sender, argument);
+            if (matched != null) {
+                for (EntityPlayerMP player : matched) {
+                    targets.add(player);
+                }
+            } else {
+                targets.add(CommandBase.getPlayer(sender, argument));
+            }
+            return targets;
         }
     }
 
@@ -277,7 +305,7 @@ public final class SharedWorldCommands {
                     );
                 }
             }
-            server.addScheduledTask(() -> {
+            ServerTaskCompat.run(server, () -> {
                 if (error != null) {
                     fail(source, Component.literal(friendlyMessage(error)));
                 } else {
@@ -348,15 +376,15 @@ public final class SharedWorldCommands {
                     );
                 }
             }
-            server.addScheduledTask(() -> {
+            ServerTaskCompat.run(server, () -> {
                 if (error != null) {
                     fail(source, Component.literal(friendlyMessage(error)));
                     return;
                 }
                 EntityPlayerMP online = findOnlinePlayer(server, target.member().playerUuid());
                 if (online != null) {
-                    online.connection.disconnect(new TextComponentString(
-                            Component.translatable("sharedworld.command.ban.disconnected").getString()));
+                    online.playerNetServerHandler.kickPlayerFromServer(
+                            Component.translatable("sharedworld.command.ban.disconnected").getString());
                 }
                 success(source, Component.translatable("sharedworld.command.ban.success", target.member().playerName()));
             });
@@ -380,7 +408,7 @@ public final class SharedWorldCommands {
             if (hostUuid != null && CanonicalPlayerIdentity.sameUuid(player.getUniqueID().toString(), hostUuid)) {
                 continue;
             }
-            player.connection.disconnect(new TextComponentString(reasonComponent.getString()));
+            player.playerNetServerHandler.kickPlayerFromServer(reasonComponent.getString());
             kicked += 1;
         }
         if (kicked == 0) {
@@ -482,8 +510,14 @@ public final class SharedWorldCommands {
     private static EntityPlayerMP findOnlinePlayer(MinecraftServer server, String playerUuid) {
         try {
             // Backend membership UUIDs come unhyphenated; UUID.fromString needs hyphens.
-            return server.getPlayerList().getPlayerByUUID(
-                    UUID.fromString(CanonicalPlayerIdentity.normalizeUuidWithHyphens(playerUuid, "member UUID")));
+            UUID wanted = UUID.fromString(CanonicalPlayerIdentity.normalizeUuidWithHyphens(playerUuid, "member UUID"));
+            // 1.7.10 has no getPlayerByUUID: scan the online list.
+            for (Object candidate : new ArrayList<Object>(server.getConfigurationManager().playerEntityList)) {
+                if (candidate instanceof EntityPlayerMP && wanted.equals(((EntityPlayerMP) candidate).getUniqueID())) {
+                    return (EntityPlayerMP) candidate;
+                }
+            }
+            return null;
         } catch (RuntimeException exception) {
             return null;
         }
