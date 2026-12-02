@@ -4,22 +4,38 @@ import link.sharedworld.api.ProfileCertificateData;
 import link.sharedworld.api.ProfileCertificateFetcher;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiScreen;
+import net.minecraft.client.multiplayer.WorldClient;
+import net.minecraft.util.ChatComponentText;
+import net.minecraft.util.Session;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.util.Optional;
+import java.util.Queue;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.TimeoutException;
 
 /**
- * Minecraft 1.12.2 (Forge) implementation of the client-side version seam. Every call that
+ * Minecraft 1.7.10 (Forge 10.13.x) implementation of the client-side version seam. Every call that
  * differs between Minecraft generations lives here so the logic layer stays version-neutral.
  */
 public final class ClientCompat {
-    public static final String MINECRAFT_VERSION = "1.12.2";
-    /** The Anvil DataVersion Minecraft 1.12.2 writes into level.dat. */
-    public static final int DATA_VERSION = 1343;
+    public static final String MINECRAFT_VERSION = "1.7.10";
+    /**
+     * 1.7.10 level.dat carries no Anvil DataVersion (introduced in 1.9). 0 makes every snapshot written by a
+     * newer Minecraft count as "newer" in {@code WorldVersionGatePolicy}, which is what we want.
+     */
+    public static final int DATA_VERSION = 0;
 
+    private static final Logger LOGGER = LogManager.getLogger("sharedworld/client-compat");
     private static final ProfileCertificateFetcher CERTIFICATE_FETCHER = new ProfileCertificateFetcher();
+
+    /** 1.7.10 has no Minecraft.addScheduledTask: tasks are queued here and run at the end of each client tick. */
+    private static final Queue<Runnable> CLIENT_TASKS = new ConcurrentLinkedQueue<Runnable>();
+    private static volatile Thread clientThread;
 
     private ClientCompat() {
     }
@@ -32,20 +48,84 @@ public final class ClientCompat {
         return DATA_VERSION;
     }
 
+    // ---------------------------------------------------------------- threading
+
+    /** Remembers the thread that runs the client tick; called from the mod init and every client tick. */
+    public static void bindClientThread() {
+        clientThread = Thread.currentThread();
+    }
+
+    public static boolean isClientThread() {
+        return Thread.currentThread() == clientThread;
+    }
+
+    /** Runs the task now when already on the client thread, otherwise at the end of the next client tick. */
+    public static void runOnClientThread(Runnable task) {
+        if (isClientThread()) {
+            task.run();
+        } else {
+            CLIENT_TASKS.add(task);
+        }
+    }
+
+    /** Always defers to the end of the next client tick, even from the client thread. */
+    public static void runLater(Runnable task) {
+        CLIENT_TASKS.add(task);
+    }
+
+    /** Client tick entry (see SharedWorldForgeEvents): runs the tasks queued so far. */
+    public static void drainClientTasks() {
+        int budget = CLIENT_TASKS.size();
+        while (budget-- > 0) {
+            Runnable task = CLIENT_TASKS.poll();
+            if (task == null) {
+                return;
+            }
+            try {
+                task.run();
+            } catch (RuntimeException exception) {
+                LOGGER.warn("SharedWorld client task failed", exception);
+            }
+        }
+    }
+
+    // ---------------------------------------------------------------- identity
+
     public static String playerName() {
         return Minecraft.getMinecraft().getSession().getUsername();
     }
 
     public static UUID playerUuid() {
-        return Minecraft.getMinecraft().getSession().getProfile().getId();
+        Session session = Minecraft.getMinecraft().getSession();
+        String raw = session.getPlayerID();
+        if (raw != null) {
+            String compact = raw.replace("-", "").trim();
+            if (compact.length() == 32) {
+                try {
+                    return UUID.fromString(compact.substring(0, 8) + "-" + compact.substring(8, 12) + "-"
+                            + compact.substring(12, 16) + "-" + compact.substring(16, 20) + "-" + compact.substring(20));
+                } catch (IllegalArgumentException ignored) {
+                    // fall through to the offline UUID
+                }
+            }
+        }
+        return UUID.nameUUIDFromBytes(("OfflinePlayer:" + session.getUsername()).getBytes(StandardCharsets.UTF_8));
     }
 
+    /** Session.getSessionID() is "token:&lt;accessToken&gt;:&lt;profileId&gt;" for an authenticated session. */
     public static String accessToken() {
-        return Minecraft.getMinecraft().getSession().getToken();
+        String sessionId = Minecraft.getMinecraft().getSession().getSessionID();
+        if (sessionId != null && sessionId.startsWith("token:")) {
+            String[] parts = sessionId.split(":");
+            if (parts.length >= 2) {
+                return parts[1];
+            }
+        }
+        return sessionId == null ? "" : sessionId;
     }
 
     public static Optional<ProfileCertificateData> profileCertificate() throws IOException, InterruptedException, TimeoutException {
-        java.nio.file.Path cacheFile = Minecraft.getMinecraft().gameDir.toPath().resolve("sharedworld").resolve("profilekeys").resolve(playerUuid() + ".json");
+        java.nio.file.Path cacheFile = Minecraft.getMinecraft().mcDataDir.toPath().resolve("sharedworld").resolve("profilekeys").resolve(playerUuid() + ".json");
         return CERTIFICATE_FETCHER.fetch(accessToken(), cacheFile);
     }
 
@@ -61,6 +141,8 @@ public final class ClientCompat {
         return fetcher != null ? fetcher : exceptionFailure;
     }
 
+    // ---------------------------------------------------------------- screens / chat
+
     public static GuiScreen currentScreen() {
         return Minecraft.getMinecraft().currentScreen;
     }
@@ -68,29 +150,27 @@ public final class ClientCompat {
     /** Opens a screen on the client thread (Minecraft.displayGuiScreen is not thread-safe). */
     public static void setScreen(final GuiScreen screen) {
         final Minecraft minecraft = Minecraft.getMinecraft();
-        if (minecraft.isCallingFromMinecraftThread()) {
-            minecraft.displayGuiScreen(screen);
-        } else {
-            minecraft.addScheduledTask(new Runnable() {
-                @Override
-                public void run() {
-                    minecraft.displayGuiScreen(screen);
-                }
-            });
-        }
+        runOnClientThread(new Runnable() {
+            @Override
+            public void run() {
+                minecraft.displayGuiScreen(screen);
+            }
+        });
     }
 
     /** Shows a line in the local chat HUD. */
     public static void showChatMessage(String text) {
         Minecraft minecraft = Minecraft.getMinecraft();
-        if (minecraft.player != null) {
-            minecraft.player.sendMessage(new net.minecraft.util.text.TextComponentString(text));
+        if (minecraft.thePlayer != null) {
+            minecraft.thePlayer.addChatMessage(new ChatComponentText(text));
         }
     }
 
     public static GuiScreen currentScreen(Minecraft minecraft) {
         return minecraft.currentScreen;
     }
+
+    // ---------------------------------------------------------------- leaving a world
 
     /** Leaves the current world exactly like the vanilla "Save and Quit" button, ending on the main menu. */
     public static void disconnectFromWorld(Minecraft minecraft) {
@@ -100,12 +180,12 @@ public final class ClientCompat {
         disconnecting = true;
         try {
             startShutdownGuard(minecraft);
-            if (minecraft.world != null) {
-                minecraft.world.sendQuittingDisconnectingPacket();
+            if (minecraft.theWorld != null) {
+                minecraft.theWorld.sendQuittingDisconnectingPacket();
                 stopIncomingPackets(minecraft);
                 drainScheduledTasks(minecraft);
             }
-            minecraft.loadWorld(null);
+            minecraft.loadWorld((WorldClient) null);
             minecraft.displayGuiScreen(new net.minecraft.client.gui.GuiMainMenu());
         } finally {
             disconnecting = false;
@@ -116,97 +196,28 @@ public final class ClientCompat {
 
     /** Called before vanilla's own Save and Quit: stop queuing packets and run the pending ones while the world exists. */
     public static void prepareQuit(Minecraft minecraft) {
-        if (minecraft.world != null) {
+        if (minecraft.theWorld != null) {
             stopIncomingPackets(minecraft);
             drainScheduledTasks(minecraft);
         }
     }
-    private static volatile boolean guardRunning;
 
     /**
-     * Vanilla's integrated-server shutdown blocks the client thread on a task queued to the server thread.
-     * When the server already stopped itself (player logged out), nothing ever runs that task and the game
-     * stops responding. This guard runs the queued tasks from a helper thread once the server thread is gone.
+     * 1.12.2 needed a helper thread here: its integrated-server shutdown blocks the client thread on a task
+     * queued to the server thread. 1.7.10's MinecraftServer has no such task queue, so there is nothing to
+     * unblock; the method stays so the shared call sites (SharedWorldForgeEvents) read the same.
      */
     public static void startShutdownGuard(final Minecraft minecraft) {
-        final Object server = minecraft.getIntegratedServer();
-        if (server == null || guardRunning) {
-            return;
-        }
-        guardRunning = true;
-        Thread guard = new Thread(new Runnable() {
-            @Override
-            @SuppressWarnings("unchecked")
-            public void run() {
-                try {
-                    java.lang.reflect.Field queueField = findFieldUp(server.getClass(), "futureTaskQueue", "field_175589_i");
-                    java.lang.reflect.Field threadField = findFieldUp(server.getClass(), "serverThread", "field_175590_aa");
-                    if (queueField == null || threadField == null) {
-                        return;
-                    }
-                    long end = System.currentTimeMillis() + 120000L;
-                    while (System.currentTimeMillis() < end) {
-                        Thread.sleep(150L);
-                        Thread serverThread = (Thread) threadField.get(server);
-                        if (serverThread != null && serverThread.isAlive()) {
-                            continue;
-                        }
-                        java.util.Queue<java.util.concurrent.FutureTask<?>> queue =
-                                (java.util.Queue<java.util.concurrent.FutureTask<?>>) queueField.get(server);
-                        boolean ran = false;
-                        while (true) {
-                            java.util.concurrent.FutureTask<?> task;
-                            synchronized (queue) {
-                                task = queue.poll();
-                            }
-                            if (task == null) {
-                                break;
-                            }
-                            ran = true;
-                            try {
-                                task.run();
-                            } catch (RuntimeException ignored) {
-                                // keep draining
-                            }
-                        }
-                        if (ran) {
-                            return;
-                        }
-                    }
-                } catch (Exception | LinkageError ignored) {
-                    // best effort
-                } finally {
-                    guardRunning = false;
-                }
-            }
-        }, "sharedworld-shutdown-guard");
-        guard.setDaemon(true);
-        guard.start();
     }
-
-    private static java.lang.reflect.Field findFieldUp(Class<?> type, String... names) {
-        for (Class<?> c = type; c != null; c = c.getSuperclass()) {
-            for (String name : names) {
-                try {
-                    java.lang.reflect.Field field = c.getDeclaredField(name);
-                    field.setAccessible(true);
-                    return field;
-                } catch (NoSuchFieldException ignored) {
-                    // next
-                }
-            }
-        }
-        return null;
-    }
-
 
     /**
-     * Packets already queued for the main thread would run after the world is gone and throw NPEs
-     * (SPacketEntity*, "Error executing task"). Stop reading and run what is queued while the world still exists.
+     * Packets already queued for the main thread would run after the world is gone and throw NPEs.
+     * Stop reading and run what is queued while the world still exists. Best effort: the method names
+     * are looked up under both their SRG and MCP names.
      */
     private static void stopIncomingPackets(Minecraft minecraft) {
         try {
-            Object handler = minecraft.getConnection();
+            Object handler = minecraft.getNetHandler();
             if (handler == null) {
                 return;
             }
