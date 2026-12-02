@@ -3,6 +3,7 @@ package link.sharedworld.host;
 
 import link.sharedworld.util.J8;import link.sharedworld.sync.ManagedWorldStore;
 import link.sharedworld.versioned.EntityFlushCompat;
+import link.sharedworld.versioned.ServerTaskCompat;
 import link.sharedworld.versioned.WorldFlushCompat;
 import net.minecraft.server.integrated.IntegratedServer;
 import net.minecraft.world.WorldServer;
@@ -190,7 +191,8 @@ final class WorldSnapshotCaptureCoordinator {
             try {
                 List<CompletableFuture<?>> drainFutures = new ArrayList<>();
                 List<Runnable> serverThreadEntityDrains = new ArrayList<>();
-                for (WorldServer level : this.server.worlds) {
+                // 1.7.10: MinecraftServer.worldServers (entries can be null while dimensions load)
+                for (WorldServer level : this.server.worldServers) {
                     if (level == null) {
                         continue;
                     }
@@ -215,7 +217,7 @@ final class WorldSnapshotCaptureCoordinator {
             if (!this.autoSaveDisabled) {
                 return;
             }
-            this.server.addScheduledTask(() -> restoreAutosaveOnServerThread());
+            ServerTaskCompat.run(this.server, () -> restoreAutosaveOnServerThread());
         }
 
         private void restoreAutosaveOnServerThread() {
