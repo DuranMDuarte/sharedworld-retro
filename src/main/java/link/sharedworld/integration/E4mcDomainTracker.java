@@ -4,10 +4,12 @@ import link.sharedworld.util.J8;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.ChatLine;
 import net.minecraft.client.gui.GuiNewChat;
-import net.minecraft.util.text.ITextComponent;
-import net.minecraft.util.text.TextComponentTranslation;
+import net.minecraft.util.ChatComponentText;
+import net.minecraft.util.ChatComponentTranslation;
+import net.minecraft.util.IChatComponent;
 
 import java.lang.reflect.Field;
+import java.lang.reflect.Method;
 import java.util.List;
 
 /**
@@ -23,6 +25,7 @@ public final class E4mcDomainTracker {
     private static ChatLine lastSeenLine;
     private static Field chatLinesField;
     private static Field drawnLinesField;
+    private static Method chatComponentGetter;
     private static boolean reflectionFailed;
 
     private E4mcDomainTracker() {
@@ -69,7 +72,7 @@ public final class E4mcDomainTracker {
             if (line == lastSeenLine) {
                 break;
             }
-            ITextComponent component = line.getChatComponent();
+            IChatComponent component = component(line);
             String domain = extractDomain(component);
             if (domain != null) {
                 captureAssignedDomain(domain);
@@ -94,7 +97,7 @@ public final class E4mcDomainTracker {
             }
             List<ChatLine> drawn = (List<ChatLine>) drawnLinesField.get(chat);
             for (int i = drawn.size() - 1; i >= 0; i--) {
-                if (isE4mcNoise(drawn.get(i).getChatComponent())) {
+                if (isE4mcNoise(component(drawn.get(i)))) {
                     drawn.remove(i);
                 }
             }
@@ -109,7 +112,7 @@ public final class E4mcDomainTracker {
      */
     @SuppressWarnings("unchecked")
     private static void hideAnnouncement(GuiNewChat chat, List<ChatLine> lines, ChatLine announcement) {
-        String full = plain(announcement.getChatComponent());
+        String full = plain(component(announcement));
         int stamp = announcement.getUpdatedCounter();
         lines.remove(announcement);
         try {
@@ -121,7 +124,7 @@ public final class E4mcDomainTracker {
             while (iterator.hasNext()) {
                 ChatLine piece = iterator.next();
                 if (piece.getUpdatedCounter() == stamp
-                        && full.contains(plain(piece.getChatComponent()).trim())) {
+                        && full.contains(plain(component(piece)).trim())) {
                     iterator.remove();
                 }
             }
@@ -131,7 +134,7 @@ public final class E4mcDomainTracker {
     }
 
     /** Chat-event path: when the announcement arrives as a received message, take the domain and swallow it. */
-    public static boolean consumeAnnouncement(ITextComponent component) {
+    public static boolean consumeAnnouncement(IChatComponent component) {
         String domain = extractDomain(component);
         if (domain != null) {
             captureAssignedDomain(domain);
@@ -143,23 +146,23 @@ public final class E4mcDomainTracker {
     private static final java.util.regex.Pattern BRACKET =
             java.util.regex.Pattern.compile("\\[([A-Za-z0-9-]+(?:\\.[A-Za-z0-9-]+)+)\\]");
 
-    private static String plain(ITextComponent component) {
+    private static String plain(IChatComponent component) {
         return component.getUnformattedText().replaceAll("\u00a7.", "");
     }
 
     /** Warning line e4mc prints for cloudflared tunnels. */
-    static boolean isE4mcNoise(ITextComponent component) {
+    static boolean isE4mcNoise(IChatComponent component) {
         String text = plain(component);
         return text.contains("cloudflared://") || text.contains(".e4mc.link");
     }
 
-    static String extractDomain(ITextComponent component) {
-        if (component instanceof TextComponentTranslation
-                && DOMAIN_ASSIGNED_KEY.equals(((TextComponentTranslation) component).getKey())) {
-            Object[] args = ((TextComponentTranslation) component).getFormatArgs();
+    static String extractDomain(IChatComponent component) {
+        if (component instanceof ChatComponentTranslation
+                && DOMAIN_ASSIGNED_KEY.equals(((ChatComponentTranslation) component).getKey())) {
+            Object[] args = ((ChatComponentTranslation) component).getFormatArgs();
             if (args.length > 0) {
-                String text = args[0] instanceof ITextComponent
-                        ? ((ITextComponent) args[0]).getUnformattedText()
+                String text = args[0] instanceof IChatComponent
+                        ? ((IChatComponent) args[0]).getUnformattedText()
                         : String.valueOf(args[0]);
                 return J8.isBlank(text) ? null : text.trim();
             }
@@ -174,6 +177,28 @@ public final class E4mcDomainTracker {
             }
         }
         return null;
+    }
+
+    /**
+     * ChatLine's component getter is func_151461_a in 1.7.10 (getChatComponent in later versions):
+     * the no-argument method returning an IChatComponent, found by type so naming does not matter.
+     */
+    private static IChatComponent component(ChatLine line) {
+        try {
+            if (chatComponentGetter == null) {
+                for (Method method : ChatLine.class.getDeclaredMethods()) {
+                    if (method.getParameterTypes().length == 0 && IChatComponent.class.isAssignableFrom(method.getReturnType())) {
+                        method.setAccessible(true);
+                        chatComponentGetter = method;
+                        break;
+                    }
+                }
+            }
+            return (IChatComponent) chatComponentGetter.invoke(line);
+        } catch (ReflectiveOperationException | RuntimeException exception) {
+            reflectionFailed = true;
+            return new ChatComponentText("");
+        }
     }
 
     @SuppressWarnings("unchecked")
