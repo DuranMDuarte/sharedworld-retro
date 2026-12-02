@@ -1,17 +1,22 @@
 package link.sharedworld.versioned;
 
+import com.mojang.authlib.GameProfile;
 import link.sharedworld.host.SharedWorldGameRule;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.EnumDifficulty;
-import net.minecraft.world.GameType;
-import net.minecraft.world.World;
-import com.mojang.authlib.GameProfile;
+import net.minecraft.world.WorldServer;
+import net.minecraft.world.WorldSettings;
 
 import java.util.UUID;
 
-/** 1.12.2 server-side settings access (Forge, MCP stable_39 names; UNVERIFIED against real jars). */
+/** 1.7.10 server-side settings access (Forge 10.13.x, MCP stable_12 names; UNVERIFIED against real jars). */
 public final class ServerSettingsCompat {
-    /** 1.12.2 has no weather-cycle gamerule; emulated by a tick handler in the mod entrypoint. */
+    private static final String[] HAS_ENTRY = {"func_152692_d", "hasEntry"};
+    private static final String[] REMOVE_ENTRY = {"func_152684_c", "removeEntry"};
+    private static final String[] BANNED_PLAYERS = {"func_152608_h", "getBannedPlayers"};
+    private static final String[] SET_WHITELIST = {"func_72371_a", "setWhiteListEnabled"};
+
+    /** 1.7.10 has no weather-cycle gamerule; emulated by a tick handler in SharedWorldForgeEvents. */
     private static volatile boolean weatherCycle = true;
 
     private ServerSettingsCompat() {
@@ -21,28 +26,30 @@ public final class ServerSettingsCompat {
         return weatherCycle;
     }
 
-    private static World overworld(MinecraftServer server) {
-        return server.getWorld(0);
+    private static WorldServer overworld(MinecraftServer server) {
+        return server.worldServerForDimension(0);
     }
 
     public static void setDifficulty(MinecraftServer server, EnumDifficulty difficulty) {
-        server.setDifficultyForAllWorlds(difficulty);
+        for (WorldServer world : server.worldServers) {
+            if (world == null) {
+                continue;
+            }
+            // vanilla's setDifficultyForAllWorlds: hardcore worlds stay on HARD
+            world.difficultySetting = world.getWorldInfo().isHardcoreModeEnabled() ? EnumDifficulty.HARD : difficulty;
+        }
     }
 
-    public static void setDefaultGameMode(MinecraftServer server, GameType gameType) {
-        for (World world : server.worlds) {
+    public static void setDefaultGameMode(MinecraftServer server, WorldSettings.GameType gameType) {
+        for (WorldServer world : server.worldServers) {
             if (world != null) {
                 world.getWorldInfo().setGameType(gameType);
             }
         }
     }
 
+    /** The difficulty lock was added in 1.9; on 1.7.10 there is nothing to lock. */
     public static void setDifficultyLocked(MinecraftServer server, boolean locked) {
-        for (World world : server.worlds) {
-            if (world != null) {
-                world.getWorldInfo().setDifficultyLocked(locked);
-            }
-        }
     }
 
     public static void setGameRule(MinecraftServer server, SharedWorldGameRule rule, boolean value) {
@@ -58,12 +65,12 @@ public final class ServerSettingsCompat {
         }
     }
 
-    public static GameType getDefaultGameMode(MinecraftServer server) {
+    public static WorldSettings.GameType getDefaultGameMode(MinecraftServer server) {
         return overworld(server).getWorldInfo().getGameType();
     }
 
     public static EnumDifficulty getDifficulty(MinecraftServer server) {
-        return overworld(server).getDifficulty();
+        return overworld(server).difficultySetting;
     }
 
     public static boolean getGameRule(MinecraftServer server, SharedWorldGameRule rule) {
@@ -73,7 +80,7 @@ public final class ServerSettingsCompat {
             case WEATHER_CYCLE:
                 return weatherCycle;
             default:
-                return overworld(server).getGameRules().getBoolean(ruleName(rule));
+                return overworld(server).getGameRules().getGameRuleBooleanValue(ruleName(rule));
         }
     }
 
@@ -96,12 +103,13 @@ public final class ServerSettingsCompat {
 
     public static void pruneLocalBan(MinecraftServer server, UUID playerUuid, String playerName) {
         GameProfile profile = new GameProfile(playerUuid, playerName);
-        if (server.getPlayerList().getBannedPlayers().isBanned(profile)) {
-            server.getPlayerList().getBannedPlayers().removeEntry(profile);
+        Object bans = Reflect.call(server.getConfigurationManager(), BANNED_PLAYERS);
+        if (Boolean.TRUE.equals(Reflect.call(bans, HAS_ENTRY, profile))) {
+            Reflect.call(bans, REMOVE_ENTRY, profile);
         }
     }
 
     public static void forceWhitelistOff(MinecraftServer server) {
-        server.getPlayerList().setWhiteListEnabled(false);
+        Reflect.call(server.getConfigurationManager(), SET_WHITELIST, Boolean.FALSE);
     }
 }
