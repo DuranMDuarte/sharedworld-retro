@@ -3,7 +3,7 @@ package link.sharedworld.host;
 import link.sharedworld.api.SharedWorldModels.WorldSettingsDto;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.EnumDifficulty;
-import net.minecraft.world.GameType;
+import net.minecraft.world.WorldSettings;
 
 import java.util.Locale;
 import java.util.Map;
@@ -18,7 +18,7 @@ public final class WorldSettingsApplier {
     private WorldSettingsApplier() {
     }
 
-    /** Must run on the server thread (callers wrap in server.execute). */
+    /** Must run on the server thread (callers wrap in ServerTaskCompat.run). */
     public static void apply(MinecraftServer server, WorldSettingsDto settings) {
         if (server == null || settings == null) {
             return;
@@ -27,7 +27,7 @@ public final class WorldSettingsApplier {
         if (difficulty != null) {
             link.sharedworld.versioned.ServerSettingsCompat.setDifficulty(server, difficulty);
         }
-        GameType gameMode = parseGameMode(settings.defaultGameMode());
+        WorldSettings.GameType gameMode = parseGameMode(settings.defaultGameMode());
         if (gameMode != null) {
             link.sharedworld.versioned.ServerSettingsCompat.setDefaultGameMode(server, gameMode);
         }
@@ -54,14 +54,14 @@ public final class WorldSettingsApplier {
         }
     }
 
-    static GameType parseGameMode(String value) {
+    static WorldSettings.GameType parseGameMode(String value) {
         if (value == null) {
             return null;
         }
         switch (value.toLowerCase(Locale.ROOT)) {
-            case "survival": return GameType.SURVIVAL;
-            case "creative": return GameType.CREATIVE;
-            case "adventure": return GameType.ADVENTURE;
+            case "survival": return WorldSettings.GameType.SURVIVAL;
+            case "creative": return WorldSettings.GameType.CREATIVE;
+            case "adventure": return WorldSettings.GameType.ADVENTURE;
             default: return null;
         }
     }
