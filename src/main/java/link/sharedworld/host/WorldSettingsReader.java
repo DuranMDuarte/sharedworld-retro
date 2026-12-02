@@ -1,6 +1,7 @@
 package link.sharedworld.host;
 
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.world.WorldSettings;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -70,12 +71,12 @@ public final class WorldSettingsReader {
     
     }
 
-    /** Must run on the server thread (callers wrap in server.execute). */
+    /** Must run on the server thread (callers wrap in ServerTaskCompat.run). */
     public static Snapshot readSnapshot(MinecraftServer server) {
         return new Snapshot(readGameRules(server), readDifficultyId(server), readDefaultGameModeId(server));
     }
 
-    /** Must run on the server thread (callers wrap in server.execute). */
+    /** Must run on the server thread (callers wrap in ServerTaskCompat.run). */
     public static Map<String, Boolean> readGameRules(MinecraftServer server) {
         Map<String, Boolean> values = new LinkedHashMap<>();
         if (server == null) {
@@ -92,7 +93,7 @@ public final class WorldSettingsReader {
         if (server == null) {
             return null;
         }
-        net.minecraft.world.GameType mode = link.sharedworld.versioned.ServerSettingsCompat.getDefaultGameMode(server);
+        WorldSettings.GameType mode = link.sharedworld.versioned.ServerSettingsCompat.getDefaultGameMode(server);
         if (mode == null) {
             return null;
         }
@@ -100,7 +101,7 @@ public final class WorldSettingsReader {
             case SURVIVAL: return "survival";
             case CREATIVE: return "creative";
             case ADVENTURE: return "adventure";
-            // Spectator is not a managed value; report nothing rather than
+            // NOT_SET is not a managed value; report nothing rather than
             // an id the backend would reject.
             default: return null;
         }
