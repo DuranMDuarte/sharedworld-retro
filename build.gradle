@@ -1,0 +1,76 @@
+// ForgeGradle 3 (userdev3) para Forge 1.12.2. Requer JDK 8 e Gradle 4.10.3 (use o ./gradlew incluido).
+buildscript {
+    repositories {
+        maven { url = 'https://maven.minecraftforge.net' }
+        mavenCentral()
+    }
+    dependencies {
+        classpath group: 'net.minecraftforge.gradle', name: 'ForgeGradle', version: '3.+', changing: true
+    }
+}
+apply plugin: 'net.minecraftforge.gradle'
+apply plugin: 'eclipse'
+apply plugin: 'idea'
+
+version = "0.1.0-1.12.2"
+group = "link.sharedworld"
+archivesBaseName = "sharedworld-retro"
+
+sourceCompatibility = targetCompatibility = '1.8'
+compileJava {
+    sourceCompatibility = targetCompatibility = '1.8'
+    options.encoding = 'UTF-8'
+}
+
+minecraft {
+    mappings channel: 'stable', version: '39-1.12'
+
+    runs {
+        client {
+            workingDirectory project.file('run')
+            property 'forge.logging.markers', 'SCAN,REGISTRIES,REGISTRYDUMP'
+            property 'forge.logging.console.level', 'debug'
+        }
+        server {
+            workingDirectory project.file('run')
+            property 'forge.logging.markers', 'SCAN,REGISTRIES,REGISTRYDUMP'
+            property 'forge.logging.console.level', 'debug'
+        }
+    }
+}
+
+repositories {
+    // e4mc-retro nao e dependencia de compilacao: e alcancado por chat scan + checagem de mod id.
+    mavenCentral()
+}
+
+dependencies {
+    minecraft 'net.minecraftforge:forge:1.12.2-14.23.5.2860'
+    // Gson 2.2.4, log4j2 e netty vem com o Minecraft 1.12.2; nada mais e necessario.
+}
+
+def mcVersion = '1.12.2'
+
+processResources {
+    inputs.property "version", project.version
+    inputs.property "mcversion", mcVersion
+    from(sourceSets.main.resources.srcDirs) {
+        include 'mcmod.info'
+        expand 'version': project.version, 'mcversion': mcVersion
+    }
+    from(sourceSets.main.resources.srcDirs) {
+        exclude 'mcmod.info'
+    }
+}
+
+jar {
+    manifest {
+        attributes([
+            "Specification-Title": "sharedworld-retro",
+            "Implementation-Title": "sharedworld-retro",
+            "Implementation-Version": project.version
+        ])
+    }
+}
+
+jar.finalizedBy('reobfJar')

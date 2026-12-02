@@ -1,0 +1,3 @@
+package net.minecraft.server.management;
+
+public class PlayerList { public java.util.List<net.minecraft.entity.player.EntityPlayerMP> getPlayers(){return null;} public net.minecraft.entity.player.EntityPlayerMP getPlayerByUUID(java.util.UUID u){return null;} public boolean canSendCommands(com.mojang.authlib.GameProfile p){return false;} public void addOp(com.mojang.authlib.GameProfile p){} public void removeOp(com.mojang.authlib.GameProfile p){} public void updatePermissionLevel(net.minecraft.entity.player.EntityPlayerMP p){} public void setWhiteListEnabled(boolean b){} public UserListBans getBannedPlayers(){return null;} }
