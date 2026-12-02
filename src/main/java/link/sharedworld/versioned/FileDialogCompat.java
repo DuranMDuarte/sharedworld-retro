@@ -54,7 +54,7 @@ public final class FileDialogCompat {
                     OPEN.set(false);
                 }
                 final String picked = result;
-                net.minecraft.client.Minecraft.getMinecraft().addScheduledTask(new Runnable() {
+                ClientCompat.runOnClientThread(new Runnable() {
                     @Override
                     public void run() {
                         callback.accept(picked);
