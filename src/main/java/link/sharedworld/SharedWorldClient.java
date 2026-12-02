@@ -6,6 +6,8 @@ import link.sharedworld.host.SharedWorldHostingManager;
 import link.sharedworld.host.SharedWorldReleaseCoordinator;
 import link.sharedworld.screen.SharedWorldErrorScreen;
 import link.sharedworld.screen.SharedWorldScreen;
+import link.sharedworld.versioned.ClientCompat;
+import link.sharedworld.versioned.ServerTaskCompat;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiScreen;
 import net.minecraft.client.gui.GuiMainMenu;
@@ -56,7 +58,7 @@ public final class SharedWorldClient {
                 apiClient,
                 new ClientHostingEvents(),
                 IO_EXECUTOR,
-                runnable -> Minecraft.getMinecraft().addScheduledTask(runnable)
+                runnable -> ClientCompat.runOnClientThread(runnable)
         );
         releaseCoordinator = new SharedWorldReleaseCoordinator(apiClient, hostingManager);
         presenceManager = new SharedWorldPresenceManager(apiClient);
@@ -72,7 +74,7 @@ public final class SharedWorldClient {
                     thread.setDaemon(true);
                     return thread;
                 }),
-                runnable -> Minecraft.getMinecraft().addScheduledTask(runnable),
+                runnable -> ClientCompat.runOnClientThread(runnable),
                 new link.sharedworld.realtime.SharedWorldPushChannel.Listener() {
                     @Override
                     public void onConnectionChanged(boolean connected) {
@@ -102,7 +104,7 @@ public final class SharedWorldClient {
         presenceManager.setWorldPresenceAnnouncer(pushChannel::sendWorldPresence);
         presenceManager.setBeatObserver((worldId, response) -> {
             guestCacheWarmer.onMergedSnapshotObservation(worldId, response.lastSnapshotId());
-            Minecraft.getMinecraft().addScheduledTask(() ->
+            ClientCompat.runOnClientThread(() ->
                     guestRuntimeWatcher.onMergedObservation(worldId, response.toRuntimeStatus()));
         });
         hostingManager.setRealtimeConnectedSupplier(REALTIME_EVENTS::isConnected);
@@ -158,7 +160,7 @@ public final class SharedWorldClient {
                 apiClient,
                 SharedWorldClient::hostingManager,
                 IO_EXECUTOR,
-                runnable -> Minecraft.getMinecraft().addScheduledTask(runnable)
+                runnable -> ClientCompat.runOnClientThread(runnable)
         );
         // Reclaim staging copies and partial download temps a crashed or killed
         // client left behind; off the render thread since it walks world dirs.
@@ -194,11 +196,11 @@ public final class SharedWorldClient {
     /** Loader event: the PLAY connection went down (any thread). */
     public static void onPlayDisconnectEvent(NetHandlerPlayClient handler, Minecraft client) {
         SharedWorldPlaySessionTracker.ActiveWorldSession activeSession = PLAY_SESSION_TRACKER.currentSession(handler);
-        if (client.isCallingFromMinecraftThread()) {
+        if (ClientCompat.isClientThread()) {
             onPlayDisconnect(client, handler, activeSession);
             return;
         }
-        client.addScheduledTask(() -> onPlayDisconnect(client, handler, activeSession));
+        ClientCompat.runOnClientThread(() -> onPlayDisconnect(client, handler, activeSession));
     }
 
     /** Loader event: the client process is shutting down. */
@@ -220,12 +222,12 @@ public final class SharedWorldClient {
     ) {
         SharedWorldPlaySessionTracker.ActiveWorldSession session = activeSession;
         boolean connectionKeyMatched = session != null;
-        if (session == null && client.getConnection() != null && PLAY_SESSION_TRACKER.currentSession() != null) {
+        if (session == null && client.getNetHandler() != null && PLAY_SESSION_TRACKER.currentSession() != null) {
             LOGGER.warn(
                     "SharedWorld PLAY disconnect did not match the tracked session and a live connection blocks the unkeyed fallback; the tick reconciler owns the cleanup if the session is stale."
             );
         }
-        if (session == null && client.getConnection() == null) {
+        if (session == null && client.getNetHandler() == null) {
             // The keyed lookup missed (connection-key mismatch on a deferred
             // DISCONNECT), but no newer connection took over, so whatever
             // session the tracker still holds belongs to the world that just
@@ -234,7 +236,7 @@ public final class SharedWorldClient {
             // and a later runtime-changed push could auto-host the player
             // from the world list screen. The key guard's real purpose
             // (an old connection's disconnect must not tear down a NEW live
-            // session) is preserved by the getConnection() == null check.
+            // session) is preserved by the getNetHandler() == null check.
             session = PLAY_SESSION_TRACKER.currentSession();
         }
         presenceManager.onDisconnect(session);
@@ -295,8 +297,8 @@ public final class SharedWorldClient {
         SharedWorldPlaySessionTracker.ActiveWorldSession session = PLAY_SESSION_TRACKER.currentSession();
         if (session == null
                 || session.role() != SharedWorldPlaySessionTracker.SessionRole.GUEST
-                || client.getConnection() != null
-                || client.world != null) {
+                || client.getNetHandler() != null
+                || client.theWorld != null) {
             guestSessionConnectionlessTicks = 0;
             return;
         }
@@ -406,7 +408,7 @@ public final class SharedWorldClient {
                 LOGGER.warn("SharedWorld could not delete {}", name, exception);
             }
         }
-        link.sharedworld.sync.WorldSyncSupport.deleteRecursivelyQuietly(Minecraft.getMinecraft().gameDir.toPath().resolve("sharedworld"));
+        link.sharedworld.sync.WorldSyncSupport.deleteRecursivelyQuietly(Minecraft.getMinecraft().mcDataDir.toPath().resolve("sharedworld"));
     }
 
     public static SharedWorldCustomIconStore customIconStore() {
@@ -476,7 +478,7 @@ public final class SharedWorldClient {
             // (owner included) changes it from the pause menu mid-session.
             final net.minecraft.server.integrated.IntegratedServer server = Minecraft.getMinecraft().getIntegratedServer();
             if (server != null && link.sharedworld.host.SharedWorldServerIdentity.isManagedWorldServer(server)) {
-                server.addScheduledTask(() -> {
+                ServerTaskCompat.run(server, () -> {
                     link.sharedworld.versioned.ServerSettingsCompat.setDifficultyLocked(server, true);
                     // Membership is the join authority; never let a stale
                     // whitelist (or e4mc's useWhiteList) refuse members.
@@ -513,7 +515,7 @@ public final class SharedWorldClient {
                 return;
             }
             java.util.Collection<link.sharedworld.host.MemberCommandGrant> grants = SharedWorldDevSessionBridge.hostedMemberGrants().values();
-            server.addScheduledTask(() -> {
+            ServerTaskCompat.run(server, () -> {
                 // Same authority rule for the whitelist: an enabled one (an
                 // earlier session's /whitelist on, or e4mc's useWhiteList
                 // config) would silently refuse legit members.
@@ -538,7 +540,7 @@ public final class SharedWorldClient {
             }
             // Difficulty/gamerule setters must run on the server thread; the
             // heartbeat callback arrives on the client main thread.
-            server.addScheduledTask(() -> link.sharedworld.host.WorldSettingsApplier.apply(server, settings));
+            ServerTaskCompat.run(server, () -> link.sharedworld.host.WorldSettingsApplier.apply(server, settings));
         }
 
         @Override
@@ -552,7 +554,7 @@ public final class SharedWorldClient {
             }
             // Gamerule reads must run on the server thread; the consumer is
             // invoked there and the manager trampolines back itself.
-            server.addScheduledTask(() -> consumer.accept(link.sharedworld.host.WorldSettingsReader.readSnapshot(server)));
+            ServerTaskCompat.run(server, () -> consumer.accept(link.sharedworld.host.WorldSettingsReader.readSnapshot(server)));
         }
 
         @Override
@@ -586,11 +588,7 @@ public final class SharedWorldClient {
             if (server == null || !link.sharedworld.host.SharedWorldServerIdentity.isManagedWorldServer(server)) {
                 return;
             }
-            net.minecraft.server.management.PlayerList playerList = server.getPlayerList();
-            if (playerList == null) {
-                return;
-            }
-            server.addScheduledTask(() -> {
+            ServerTaskCompat.run(server, () -> {
                 if (link.sharedworld.SharedWorldDevSessionBridge.isHostingSharedWorld()) {
                     link.sharedworld.versioned.HostPermissionsCompat.sync(server);
                 } else {
