@@ -33,6 +33,7 @@ public final class SharedWorldOptionsScreen extends BaseScreen {
     private boolean s3UnlinkArmed;
     private String joinAddress;
     private GuiTextField joinField;
+    private GuiTextField apiField;
     private GuiButton driveConnect;
     private GuiButton driveDisconnect;
     private GuiButton s3Connect;
@@ -81,35 +82,42 @@ public final class SharedWorldOptionsScreen extends BaseScreen {
     protected void build() {
         int cx = this.width / 2;
         int left = cx - 150;
-        this.driveConnect = this.addButton(left, 62, 146, "", new Runnable() {
+        this.driveConnect = this.addButton(left, 54, 146, "", new Runnable() {
             @Override
             public void run() {
                 beginLink(null, drive != null && drive.linked());
             }
         });
-        this.driveDisconnect = this.addButton(left + 154, 62, 146, "", new Runnable() {
+        this.driveDisconnect = this.addButton(left + 154, 54, 146, "", new Runnable() {
             @Override
             public void run() {
                 unlink(null);
             }
         });
-        this.s3Connect = this.addButton(left, 112, 146, "", new Runnable() {
+        this.s3Connect = this.addButton(left, 90, 146, "", new Runnable() {
             @Override
             public void run() {
                 beginLink("s3", false);
             }
         });
-        this.s3Disconnect = this.addButton(left + 154, 112, 146, "", new Runnable() {
+        this.s3Disconnect = this.addButton(left + 154, 90, 146, "", new Runnable() {
             @Override
             public void run() {
                 unlink("s3");
             }
         });
-        this.joinField = this.addField(left, 162, 220, 260, this.joinAddress);
-        this.addButton(left + 228, 162, 72, SharedWorldText.string("screen.sharedworld.ret_save"), new Runnable() {
+        this.joinField = this.addField(left, 126, 220, 260, this.joinAddress);
+        this.addButton(left + 228, 126, 72, SharedWorldText.string("screen.sharedworld.ret_save"), new Runnable() {
             @Override
             public void run() {
                 saveJoinAddress();
+            }
+        });
+        this.apiField = this.addField(left, 162, 220, 300, SharedWorldClientConfigStore.shared().customBackendBaseUrl());
+        this.addButton(left + 228, 162, 72, SharedWorldText.string("screen.sharedworld.ret_save"), new Runnable() {
+            @Override
+            public void run() {
+                saveApiLink();
             }
         });
         this.addCentered(this.height - 28, SharedWorldText.string("screen.sharedworld.back"), new Runnable() {
@@ -283,6 +291,20 @@ public final class SharedWorldOptionsScreen extends BaseScreen {
         this.banner.set(SharedWorldStatusBanner.Kind.SUCCESS, Component.translatable("screen.sharedworld.settings_saved"));
     }
 
+    private boolean apiValid() {
+        return SharedWorldClientConfigStore.isValidBackendBaseUrl(this.apiField.getText());
+    }
+
+    private void saveApiLink() {
+        if (!this.apiValid()) {
+            return;
+        }
+        String value = this.apiField.getText().trim();
+        SharedWorldClientConfigStore.shared().setConfiguredBackendBaseUrl(value.isEmpty() ? null : value);
+        this.banner.set(SharedWorldStatusBanner.Kind.SUCCESS, Component.literal(
+                SharedWorldText.string("screen.sharedworld.ret_api_saved")));
+    }
+
     @Override
     public void updateScreen() {
         this.tickFields();
@@ -310,17 +332,27 @@ public final class SharedWorldOptionsScreen extends BaseScreen {
         this.drawCenteredString(this.fontRenderer, SharedWorldText.string("screen.sharedworld.ret_options_title"), cx, 16, 0xFFFFFF);
         this.drawCenteredString(this.fontRenderer, SharedWorldText.truncate(this.fontRenderer,
                 SharedWorldText.string("screen.sharedworld.ret_storage_hint"), 300), cx, 32, 0xA0A0A0);
-        this.drawString(this.fontRenderer, SharedWorldText.truncate(this.fontRenderer, statusLine(this.drive, false), 300), left, 50, 0xB0B0B0);
-        this.drawString(this.fontRenderer, SharedWorldText.truncate(this.fontRenderer, statusLine(this.s3, true), 300), left, 100, 0xB0B0B0);
-        this.drawString(this.fontRenderer, SharedWorldText.string("screen.sharedworld.custom_join_address"), left, 150, 0xA0A0A0);
-        int y = 186;
+        this.drawString(this.fontRenderer, SharedWorldText.truncate(this.fontRenderer, statusLine(this.drive, false), 300), left, 44, 0xB0B0B0);
+        this.drawString(this.fontRenderer, SharedWorldText.truncate(this.fontRenderer, statusLine(this.s3, true), 300), left, 80, 0xB0B0B0);
+        this.drawString(this.fontRenderer, SharedWorldText.string("screen.sharedworld.custom_join_address"), left, 116, 0xA0A0A0);
+        this.drawString(this.fontRenderer, SharedWorldText.string("screen.sharedworld.ret_api_label"), left, 152, 0xA0A0A0);
+        int y = 188;
         if (!this.joinValid()) {
             this.drawString(this.fontRenderer, SharedWorldText.truncate(this.fontRenderer,
                     SharedWorldText.string("screen.sharedworld.custom_join_address_invalid"), 300), left, y, 0xFF5555);
             y += 12;
         }
-        y = this.drawWrappedAt(SharedWorldText.string("screen.sharedworld.custom_join_address_explain_1"), left, y, 300) + 4;
-        this.drawWrappedAt(SharedWorldText.string("screen.sharedworld.custom_join_address_explain_3"), left, y, 300);
+        if (!this.apiValid()) {
+            this.drawString(this.fontRenderer, SharedWorldText.truncate(this.fontRenderer,
+                    SharedWorldText.string("screen.sharedworld.ret_api_invalid"), 300), left, y, 0xFF5555);
+            y += 12;
+        }
+        if (y + 20 < this.height - 50) {
+            y = this.drawWrappedAt(SharedWorldText.string("screen.sharedworld.custom_join_address_explain_1"), left, y, 300) + 4;
+        }
+        if (y + 10 < this.height - 50) {
+            this.drawWrappedAt(SharedWorldText.string("screen.sharedworld.custom_join_address_explain_3"), left, y, 300);
+        }
         if (!this.banner.isEmpty()) {
             this.drawCenteredString(this.fontRenderer, SharedWorldText.truncate(this.fontRenderer, this.banner.text(), this.width - 20),
                     cx, this.height - 44, this.banner.color());

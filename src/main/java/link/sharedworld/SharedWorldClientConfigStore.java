@@ -51,6 +51,30 @@ public final class SharedWorldClientConfigStore {
         save();
     }
 
+    /** The link saved in the options screen, or "" when the default backend is used. */
+    public synchronized String customBackendBaseUrl() {
+        String configured = normalizeBaseUrl(this.state.backend.baseUrl);
+        return configured == null ? "" : configured;
+    }
+
+    public static String defaultBackendBaseUrl() {
+        return SharedWorldBackendConstants.DEFAULT_BASE_URL;
+    }
+
+    /** Blank (reset to default) or an absolute http(s) URL with a host. */
+    public static boolean isValidBackendBaseUrl(String value) {
+        String normalized = normalizeBaseUrl(value);
+        if (normalized == null) {
+            return true;
+        }
+        try {
+            java.net.URI uri = java.net.URI.create(normalized);
+            return uri.getHost() != null && ("https".equalsIgnoreCase(uri.getScheme()) || "http".equalsIgnoreCase(uri.getScheme()));
+        } catch (IllegalArgumentException exception) {
+            return false;
+        }
+    }
+
     public String resolvedBackendBaseUrl() {
         String override = normalizeBaseUrl(System.getProperty(SharedWorldBackendConstants.BACKEND_URL_SYSTEM_PROPERTY));
         if (override != null) {

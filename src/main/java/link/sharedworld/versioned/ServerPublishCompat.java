@@ -29,6 +29,10 @@ public final class ServerPublishCompat {
                 return false;
             }
         }
+        // e4all's "offline mode" (same switch as /e4all offline): let offline profiles join.
+        if (link.sharedworld.integration.E4allBridge.isOfflineMode()) {
+            server.setOnlineMode(false);
+        }
         // A null mode means "keep the world's own game mode" (SharedWorld syncs playerdata).
         String port = server.shareToLAN(gameMode != null ? gameMode : server.getGameType(), false);
         if (port == null) {

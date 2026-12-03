@@ -46,3 +46,12 @@ screen.sharedworld.ret_ago_month=há %s mês(es)
 screen.sharedworld.ret_ago_year=há %s ano(s)
 screen.sharedworld.ret_remove=Remover
 screen.sharedworld.ret_default_motd=Mundo compartilhado
+screen.sharedworld.ret_e4all_offline_on=Modo offline do e4all: LIGADO (contas offline podem entrar)
+screen.sharedworld.ret_e4all_offline_off=Modo offline do e4all: DESLIGADO (/e4all offline)
+screen.sharedworld.ret_e4all_missing=Modo offline do e4all (e4all não encontrado)
+screen.sharedworld.ret_e4all_offline_enabled=e4all: modo offline ativado.
+screen.sharedworld.ret_e4all_offline_disabled=e4all: modo offline desativado.
+screen.sharedworld.ret_e4all_offline_failed=Não foi possível alterar o e4all. Use /e4all offline no jogo.
+screen.sharedworld.ret_api_label=Link da API (vazio = padrão; reinicie para aplicar)
+screen.sharedworld.ret_api_invalid=Link inválido. Use http:// ou https://
+screen.sharedworld.ret_api_saved=Link da API salvo. Reinicie o jogo para aplicar.

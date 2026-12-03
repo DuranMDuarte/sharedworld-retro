@@ -229,6 +229,25 @@ public final class EditSharedWorldScreen extends BaseScreen {
             });
             this.primary.enabled = owner && !this.busy;
             this.secondary.enabled = owner && !this.busy;
+            final boolean e4allPresent = link.sharedworld.integration.E4allBridge.isAvailable();
+            GuiButton offlineButton = this.addButton(left, 146, 300, e4allPresent
+                    ? SharedWorldText.string(link.sharedworld.integration.E4allBridge.isOfflineMode()
+                            ? "screen.sharedworld.ret_e4all_offline_on" : "screen.sharedworld.ret_e4all_offline_off")
+                    : SharedWorldText.string("screen.sharedworld.ret_e4all_missing"), new Runnable() {
+                @Override
+                public void run() {
+                    Boolean offline = link.sharedworld.integration.E4allBridge.toggleOfflineMode(Minecraft.getMinecraft());
+                    if (offline == null) {
+                        banner.set(SharedWorldStatusBanner.Kind.ERROR, Component.literal(
+                                SharedWorldText.string("screen.sharedworld.ret_e4all_offline_failed")));
+                    } else {
+                        banner.set(SharedWorldStatusBanner.Kind.SUCCESS, Component.literal(SharedWorldText.string(
+                                offline ? "screen.sharedworld.ret_e4all_offline_enabled" : "screen.sharedworld.ret_e4all_offline_disabled")));
+                    }
+                    initGui();
+                }
+            });
+            offlineButton.enabled = e4allPresent;
         } else if (this.tab == TAB_SETTINGS) {
             this.addCycle(left, 60, 146, new Runnable() {
                 @Override
@@ -702,9 +721,9 @@ public final class EditSharedWorldScreen extends BaseScreen {
         } else if (this.tab == TAB_GENERAL) {
             this.drawString(this.fontRenderer, SharedWorldText.string("screen.sharedworld.world_name"), left, 52, 0xA0A0A0);
             this.drawString(this.fontRenderer, SharedWorldText.string("screen.sharedworld.motd"), left, 86, 0xA0A0A0);
-            int previewSize = Math.min(64, this.height - 66 - 148);
+            int previewSize = Math.min(64, this.height - 66 - 172);
             if (previewSize >= 16) {
-                IconRenderer.draw(this.iconTexture, cx - previewSize / 2, 148, previewSize);
+                IconRenderer.draw(this.iconTexture, cx - previewSize / 2, 172, previewSize);
             }
         } else if (this.tab == TAB_SETTINGS) {
             if (!this.isOwner()) {

@@ -421,3 +421,12 @@ screen.sharedworld.ret_ago_month=%s mo ago
 screen.sharedworld.ret_ago_year=%s y ago
 screen.sharedworld.ret_remove=Remove
 screen.sharedworld.ret_default_motd=Shared World
+screen.sharedworld.ret_e4all_offline_on=e4all offline mode: ON (offline accounts can join)
+screen.sharedworld.ret_e4all_offline_off=e4all offline mode: OFF (/e4all offline)
+screen.sharedworld.ret_e4all_missing=e4all offline mode (e4all not found)
+screen.sharedworld.ret_e4all_offline_enabled=e4all: offline mode enabled.
+screen.sharedworld.ret_e4all_offline_disabled=e4all: offline mode disabled.
+screen.sharedworld.ret_e4all_offline_failed=Could not change the e4all setting. Use /e4all offline in game.
+screen.sharedworld.ret_api_label=API link (empty = default; restart to apply)
+screen.sharedworld.ret_api_invalid=Invalid link. Use http:// or https://
+screen.sharedworld.ret_api_saved=API link saved. Restart the game to apply.

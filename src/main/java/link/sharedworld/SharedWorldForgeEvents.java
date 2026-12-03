@@ -39,14 +39,6 @@ public final class SharedWorldForgeEvents {
         }
     }
 
-    /** Keeps the e4mc tunnel announcement (and its clickable Stop) out of the chat. */
-    @SubscribeEvent
-    public void onChatReceived(net.minecraftforge.client.event.ClientChatReceivedEvent event) {
-        if (link.sharedworld.integration.E4mcDomainTracker.consumeAnnouncement(event.getMessage())) {
-            event.setCanceled(true);
-        }
-    }
-
     @SubscribeEvent
     public void onConnected(FMLNetworkEvent.ClientConnectedToServerEvent event) {
         final Minecraft minecraft = Minecraft.getMinecraft();
