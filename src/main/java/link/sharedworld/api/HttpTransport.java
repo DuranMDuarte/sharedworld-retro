@@ -403,7 +403,7 @@ public final class HttpTransport {
             }
             // Cloudflare rejects the default "Java/1.8" agent with error 1010.
             if (!hasHeaderIgnoreCase("user-agent")) {
-                connection.setRequestProperty("User-Agent", "SharedWorldRetro/1.0 (Minecraft 1.12.2; Forge)");
+                connection.setRequestProperty("User-Agent", "SharedWorldRetro/1.0 (Minecraft 1.7.10; Forge)");
             }
             for (Map.Entry<String, String> header : this.headers.entrySet()) {
                 connection.setRequestProperty(header.getKey(), header.getValue());

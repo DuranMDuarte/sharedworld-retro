@@ -95,7 +95,7 @@ public final class ProfileCertificateFetcher {
         }
         this.lastFailure = null;
         HttpURLConnection connection = (HttpURLConnection) new URL(this.endpoint).openConnection();
-        connection.setRequestProperty("User-Agent", "SharedWorldRetro/1.0 (Minecraft 1.12.2; Forge)");
+        connection.setRequestProperty("User-Agent", "SharedWorldRetro/1.0 (Minecraft 1.7.10; Forge)");
         try {
             connection.setConnectTimeout(TIMEOUT_MILLIS);
             connection.setReadTimeout(TIMEOUT_MILLIS);

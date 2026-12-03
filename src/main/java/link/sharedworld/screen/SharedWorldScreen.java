@@ -34,6 +34,8 @@ public final class SharedWorldScreen extends BaseScreen {
     private GuiButton editButton;
     private final java.util.Map<String, FaviconTexture> iconTextures = new java.util.HashMap<String, FaviconTexture>();
     private final java.util.Map<String, Long> iconKeys = new java.util.HashMap<String, Long>();
+    /** Last logged icon source per world, so the log shows the state once instead of every tick. */
+    private final java.util.Map<String, String> loggedIconStates = new java.util.HashMap<String, String>();
     private final link.sharedworld.sync.ManagedWorldStore worldStore = new link.sharedworld.sync.ManagedWorldStore();
 
     public SharedWorldScreen(GuiScreen parent) {
@@ -238,6 +240,12 @@ public final class SharedWorldScreen extends BaseScreen {
                     visible.add(candidate);
                 }
                 List<WorldSummaryDto> ordered = SharedWorldClient.listState().orderFreshWorlds(visible);
+                // Signed icon URLs expire and the persisted list keeps the URL from the
+                // previous session. Kick icon downloads from the fresh response before the
+                // cached rows (whose stale URL is ignored by the list comparison) are reused.
+                for (WorldSummaryDto world : ordered) {
+                    SharedWorldClient.customIconStore().resolveCachedIcon(world);
+                }
                 worlds.clear();
                 worlds.addAll(SharedWorldClient.listState().applyFreshWorlds(ordered));
                 if (selectedId == null && !worlds.isEmpty()) {
@@ -265,10 +273,10 @@ public final class SharedWorldScreen extends BaseScreen {
     /** Uploads (or clears) each row's icon when its file changed; cheap enough to run twice a second. */
     private void refreshIcons() {
         for (WorldSummaryDto world : this.worlds) {
-            java.nio.file.Path path = SharedWorldClient.customIconStore().resolveCachedIcon(world);
-            if (path == null) {
-                path = this.worldStore.workingCopy(world.id()).resolve("icon.png");
-            }
+            java.nio.file.Path customPath = SharedWorldClient.customIconStore().resolveCachedIcon(world);
+            java.nio.file.Path fallback = this.worldStore.workingCopy(world.id()).resolve("icon.png");
+            java.nio.file.Path path = customPath != null ? customPath : fallback;
+            this.logIconStateOnce(world, customPath, fallback);
             java.io.File file = path.toFile();
             long key = file.isFile() ? file.length() * 31L + file.lastModified() : -1L;
             Long known = this.iconKeys.get(world.id());
@@ -282,6 +290,22 @@ public final class SharedWorldScreen extends BaseScreen {
                 this.iconTextures.put(world.id(), texture);
             }
             SharedWorldClient.customIconStore().uploadPreview(texture, key < 0 ? null : path);
+        }
+    }
+
+    /** One INFO line per icon source change: answers "is there an icon and where is it coming from?". */
+    private void logIconStateOnce(WorldSummaryDto world, java.nio.file.Path customPath, java.nio.file.Path fallback) {
+        String state = (world.customIconStorageKey() == null
+                        ? "no custom icon"
+                        : "custom icon " + world.customIconStorageKey()
+                                + (world.customIconDownload() == null ? " (no download URL)" : " (URL present)"))
+                + (customPath != null ? " [cached]" : " [not cached]")
+                + (java.nio.file.Files.isRegularFile(fallback)
+                        ? " [working copy has icon.png]"
+                        : " [no working copy icon.png]");
+        String previous = this.loggedIconStates.put(world.id(), state);
+        if (!state.equals(previous)) {
+            SharedWorldClient.LOGGER.info("SharedWorld icon for {}: {}", world.id(), state);
         }
     }
 

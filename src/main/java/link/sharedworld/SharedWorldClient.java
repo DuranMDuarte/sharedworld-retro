@@ -52,6 +52,12 @@ public final class SharedWorldClient {
         SharedWorldE4mcCompatibility.logClientInitPhase("init-start");
         RuntimePlayerIdentity.resolveBackendPlayerUuidWithHyphens(link.sharedworld.versioned.ClientCompat.playerUuid());
         apiClient = new SharedWorldApiClient(SharedWorldClientConfigStore.shared().resolvedBackendBaseUrl());
+        LOGGER.info(
+                "SharedWorld Retro {} starting (Minecraft {}); backend {}; x-sharedworld-version {}",
+                Tags.VERSION,
+                ClientCompat.currentMinecraftVersion(),
+                SharedWorldClientConfigStore.shared().resolvedBackendBaseUrl(),
+                SharedWorldApiClient.reportedClientVersion());
         apiClient.setSessionPersistence(SharedWorldSessionStore.shared());
         HostPlayerIdentity hostPlayerIdentity = apiClient::authenticatedWorldPlayerUuidWithHyphens;
         hostingManager = new SharedWorldHostingManager(

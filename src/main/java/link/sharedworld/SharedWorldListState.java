@@ -52,8 +52,18 @@ public final class SharedWorldListState {
 
     public synchronized List<WorldSummaryDto> applyFreshWorlds(List<WorldSummaryDto> worlds) {
         List<WorldSummaryDto> ordered = orderFreshWorlds(worlds);
-        if (!SharedWorldListComparison.orderedWorldsEqual(this.state.cachedWorlds, ordered)) {
-            this.replaceStateWorlds(ordered);
+        boolean changed = !SharedWorldListComparison.orderedWorldsEqual(this.state.cachedWorlds, ordered);
+        // Signed blob URLs (custom icons) expire, so the in-memory rows must always come
+        // from the fresh response even when the durable fields look identical. Persist
+        // only when something durable changed, keeping short-lived URLs out of the file.
+        this.state.cachedWorlds = new ArrayList<>(ordered);
+        if (changed) {
+            this.state.orderedWorldIds = extractIds(ordered);
+            if (this.state.selectedWorldId != null
+                    && this.state.cachedWorlds.stream().noneMatch(world -> world.id().equals(this.state.selectedWorldId))) {
+                this.state.selectedWorldId = null;
+            }
+            save();
         }
         return new ArrayList<>(this.state.cachedWorlds);
     }
@@ -90,16 +100,6 @@ public final class SharedWorldListState {
             }
         }
         return -1;
-    }
-
-    private void replaceStateWorlds(List<WorldSummaryDto> worlds) {
-        this.state.cachedWorlds = new ArrayList<>(worlds);
-        this.state.orderedWorldIds = extractIds(worlds);
-        if (this.state.selectedWorldId != null
-                && this.state.cachedWorlds.stream().noneMatch(world -> world.id().equals(this.state.selectedWorldId))) {
-            this.state.selectedWorldId = null;
-        }
-        save();
     }
 
     private static List<String> extractIds(List<WorldSummaryDto> worlds) {

@@ -1,23 +1,29 @@
 package link.sharedworld;
 
 
-import link.sharedworld.util.J8;import link.sharedworld.api.SharedWorldModels.SignedBlobUrlDto;
+import link.sharedworld.api.SharedWorldApiClient.SharedWorldApiException;
+import link.sharedworld.api.SharedWorldModels.SignedBlobUrlDto;
+import link.sharedworld.util.J8;
 import link.sharedworld.api.SharedWorldModels.WorldSummaryDto;
 import link.sharedworld.versioned.FileDialogCompat;
 import net.minecraft.client.Minecraft;
 import link.sharedworld.screen.FaviconTexture;
 
+import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.io.InputStream;
+import java.net.URI;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.Base64;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Consumer;
+import javax.imageio.ImageIO;
 
 public final class SharedWorldCustomIconStore {
     /**
@@ -30,6 +36,17 @@ public final class SharedWorldCustomIconStore {
 
     private final Map<String, CompletableFuture<Path>> inFlightDownloads = new ConcurrentHashMap<>();
     private final Map<String, Long> failedDownloadsAtMs = new ConcurrentHashMap<>();
+    /**
+     * URL that was rejected as expired (401/403/410/400). A refreshed signed URL
+     * bypasses the cool-down, while network/server failures keep waiting even when
+     * the backend hands out a new URL on every list refresh.
+     */
+    private final Map<String, String> rejectedDownloadUrls = new ConcurrentHashMap<>();
+    private final java.util.Set<String> missingUrlWarned =
+            java.util.Collections.newSetFromMap(new ConcurrentHashMap<String, Boolean>());
+    /** First download attempt per icon is logged, so a silent list shows whether one happened. */
+    private final java.util.Set<String> downloadAttemptLogged =
+            java.util.Collections.newSetFromMap(new ConcurrentHashMap<String, Boolean>());
 
     public Path resolveCachedIcon(WorldSummaryDto world) {
         return resolveCachedIcon(world.customIconStorageKey(), world.customIconDownload());
@@ -46,6 +63,12 @@ public final class SharedWorldCustomIconStore {
         }
         if (download != null) {
             this.downloadIfNeeded(storageKey, download, cached);
+        } else if (this.missingUrlWarned.add(storageKey)) {
+            // Every poll would spam this, so warn once per icon. A missing URL on a
+            // world that has an icon key means the backend response lacked
+            // customIconDownload, which is why the row can only show the placeholder.
+            SharedWorldClient.LOGGER.warn(
+                    "Shared World icon {} is not cached and the backend returned no download URL", storageKey);
         }
         return null;
     }
@@ -57,14 +80,46 @@ public final class SharedWorldCustomIconStore {
         }
 
         try (InputStream input = Files.newInputStream(iconPath)) {
-            java.awt.image.BufferedImage image = javax.imageio.ImageIO.read(input);
+            BufferedImage image = ImageIO.read(input);
             if (image == null) {
                 texture.clear();
+                discardBrokenCachedIcon(iconPath);
                 return;
             }
             texture.upload(image);
         } catch (IOException | IllegalArgumentException exception) {
             texture.clear();
+            discardBrokenCachedIcon(iconPath);
+        }
+    }
+
+    /**
+     * A cached icon that cannot be decoded (truncated download, an HTML error page
+     * saved as the blob) must not stay on disk: resolveCachedIcon would keep
+     * returning it and the row would show the placeholder forever.
+     */
+    private static void discardBrokenCachedIcon(Path iconPath) {
+        if (iconPath == null || !isCachedIconFile(iconPath)) {
+            return;
+        }
+        SharedWorldClient.LOGGER.warn("Discarding unreadable Shared World icon cache file {}", iconPath);
+        try {
+            Files.deleteIfExists(iconPath);
+        } catch (IOException ignored) {
+            // Best effort: a locked file is retried on the next download.
+        }
+    }
+
+    private static boolean isCachedIconFile(Path path) {
+        try {
+            Path iconsDir = Minecraft.getMinecraft().mcDataDir.toPath()
+                    .resolve("sharedworld")
+                    .resolve("icons")
+                    .toAbsolutePath()
+                    .normalize();
+            return path.toAbsolutePath().normalize().startsWith(iconsDir);
+        } catch (RuntimeException ignored) {
+            return false;
         }
     }
 
@@ -125,22 +180,76 @@ public final class SharedWorldCustomIconStore {
     private void downloadIfNeeded(String storageKey, SignedBlobUrlDto signedUrl, Path cached) {
         Long failedAt = this.failedDownloadsAtMs.get(storageKey);
         if (failedAt != null && System.currentTimeMillis() - failedAt < FAILED_DOWNLOAD_RETRY_MS) {
-            return;
+            String rejectedUrl = this.rejectedDownloadUrls.get(storageKey);
+            if (rejectedUrl == null || Objects.equals(rejectedUrl, signedUrl.url())) {
+                return;
+            }
+            // The previous failure was an expired/rejected signature and the backend
+            // has issued a new URL: retry immediately instead of waiting out the cool-down.
         }
         this.inFlightDownloads.computeIfAbsent(storageKey, ignoredKey -> CompletableFuture.supplyAsync(() -> {
+            Path temp = cached.resolveSibling(cached.getFileName() + ".tmp");
+            if (this.downloadAttemptLogged.add(storageKey)) {
+                SharedWorldClient.LOGGER.info(
+                        "Downloading Shared World icon {} from {}", storageKey, safeHost(signedUrl.url()));
+            }
             try {
                 Files.createDirectories(cached.getParent());
-                Path temp = cached.resolveSibling(cached.getFileName() + ".tmp");
                 SharedWorldClient.apiClient().downloadRawBlobToFile(signedUrl, temp);
+                // Never cache something ImageIO cannot read: the world list would then
+                // show the placeholder forever because the "cached" file exists.
+                try (InputStream input = Files.newInputStream(temp)) {
+                    if (ImageIO.read(input) == null) {
+                        throw new IOException("Icon download was not a readable image");
+                    }
+                }
                 Files.move(temp, cached, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
                 this.failedDownloadsAtMs.remove(storageKey);
+                this.rejectedDownloadUrls.remove(storageKey);
+                SharedWorldClient.LOGGER.info(
+                        "Cached Shared World icon {} ({} bytes)", storageKey, Files.size(cached));
                 return cached;
             } catch (Exception exception) {
                 this.failedDownloadsAtMs.put(storageKey, System.currentTimeMillis());
-                SharedWorldClient.LOGGER.warn("Failed to cache Shared World custom icon {}", storageKey, exception);
+                if (isRejectedSignedUrl(exception)) {
+                    this.rejectedDownloadUrls.put(storageKey, signedUrl.url());
+                } else {
+                    this.rejectedDownloadUrls.remove(storageKey);
+                }
+                try {
+                    Files.deleteIfExists(temp);
+                } catch (IOException ignored) {
+                    // Keep the resumable .swpart next to it for the next attempt.
+                }
+                SharedWorldClient.LOGGER.warn(
+                        "Failed to cache Shared World custom icon {} from {}",
+                        storageKey,
+                        safeHost(signedUrl.url()),
+                        exception);
                 return null;
             }
         }, SharedWorldClient.ioExecutor()).whenComplete((ignoredResult, error) -> this.inFlightDownloads.remove(storageKey)));
+    }
+
+    /** True when the blob store refused the signature itself (expired or re-signed). */
+    private static boolean isRejectedSignedUrl(Throwable error) {
+        for (Throwable current = error; current != null; current = current.getCause()) {
+            if (current instanceof SharedWorldApiException) {
+                int status = ((SharedWorldApiException) current).status();
+                return status == 400 || status == 401 || status == 403 || status == 410;
+            }
+        }
+        return false;
+    }
+
+    /** Host only: signed URLs carry credentials in the query string, so never log them whole. */
+    private static String safeHost(String url) {
+        try {
+            String host = URI.create(url).getHost();
+            return host == null ? "unknown-host" : host;
+        } catch (RuntimeException ignored) {
+            return "unknown-host";
+        }
     }
 
     public static final class SelectedIcon {
