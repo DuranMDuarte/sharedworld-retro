@@ -19,7 +19,7 @@ import net.minecraftforge.fml.relauncher.Side;
         version = "${version}",
         clientSideOnly = true,
         acceptedMinecraftVersions = "[1.12.2]",
-        dependencies = "after:e4mc_retro_minecraft"
+        dependencies = "after:e4all_legacy"
 )
 public final class SharedWorldMod {
     @Mod.EventHandler

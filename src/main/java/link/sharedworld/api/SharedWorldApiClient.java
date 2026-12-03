@@ -1063,6 +1063,9 @@ public final class SharedWorldApiClient {
      * headless unit tests construct this client without a running mod
      * loader, and a header value must never be the reason a request fails.
      */
+    /** SharedWorld version (pmarinroig/sharedworld) this port is based on; update when rebasing on a newer release. */
+    private static final String UPSTREAM_VERSION = "0.5.4";
+
     private static String modVersion() {
         String version = cachedModVersion;
         if (version == null) {
@@ -1073,7 +1076,10 @@ public final class SharedWorldApiClient {
             } catch (Throwable ignored) {
                 version = "unknown";
             }
-            cachedModVersion = version;
+            // The backend gates protocol features (S3, sync formats) on this header, so report the
+            // upstream SharedWorld release this code is based on, then our own build as metadata.
+            cachedModVersion = UPSTREAM_VERSION + "+retro-" + version;
+            version = cachedModVersion;
         }
         return version;
     }

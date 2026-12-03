@@ -18,7 +18,7 @@ SharedWorld Retro targets the following Minecraft versions:
 To use it, install:
 
 - SharedWorld Retro
-- [e4mc-retro](https://github.com/xhyrom/e4mc-retro)
+- [e4all (legacy 1.12.2 build)](https://github.com/Synquox/e4all)
 
 ## Usage
 
@@ -42,7 +42,8 @@ AI assistance is disclosed for transparency.
 
 - **Original author:** [pmarinroig](https://github.com/pmarinroig) – Creator and original developer of [SharedWorld](https://github.com/pmarinroig/sharedworld).
 - **e4mc:** [vgskye](https://github.com/vgskye) – Creator and original developer of [e4mc](https://github.com/vgskye/e4mc-minecraft-architectury).
-- **e4mc-retro:** [xhyrom](https://github.com/xhyrom) – Developer of [e4mc-retro](https://github.com/xhyrom/e4mc-retro).
+- **e4mc-retro:** [xhyrom](https://github.com/xhyrom) – Developer of [e4mc-retro](https://github.com/xhyrom/e4mc-retro), the base of the e4all legacy builds.
+- **e4all:** [Synquox](https://github.com/Synquox) – Developer of [e4all](https://github.com/Synquox/e4all), the tunnel used by this port.
 - **Backport maintainer:** DuranMDuarte
 - **Backport tester:** Sr_VitorB
 - **AI development assistance:** Claude by Anthropic.

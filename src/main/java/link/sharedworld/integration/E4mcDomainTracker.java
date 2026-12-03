@@ -11,9 +11,10 @@ import java.lang.reflect.Field;
 import java.util.List;
 
 /**
- * Captures the public join target of an e4mc-retro tunnel. e4mc-retro only announces its
- * domain as a chat line (translation key text.e4mc_minecraft.domainAssigned) and exposes
- * no event, so the client chat history is scanned each tick while hosting.
+ * Captures the public join target of the e4all tunnel (legacy 1.12.2 build) and hides its chat
+ * announcement, which carries a clickable Stop. The domain is read from the running e4all session
+ * (public static E4mcClient.session / QuiclimeSession.assignedDomain) and, as a fallback, from the
+ * announcement line ("[e4all] World hosted! Domain: x.e4mc.link ...") in the chat history.
  */
 public final class E4mcDomainTracker {
     static final String DOMAIN_ASSIGNED_KEY = "text.e4mc_minecraft.domainAssigned";
@@ -58,6 +59,10 @@ public final class E4mcDomainTracker {
     public static void tick(Minecraft minecraft) {
         if (reflectionFailed || minecraft.ingameGUI == null) {
             return;
+        }
+        String sessionDomain = sessionDomain();
+        if (sessionDomain != null) {
+            captureAssignedDomain(sessionDomain);
         }
         List<ChatLine> lines = chatLines(minecraft.ingameGUI.getChatGUI());
         if (lines == null || lines.isEmpty()) {
@@ -140,6 +145,44 @@ public final class E4mcDomainTracker {
         return isE4mcNoise(component);
     }
 
+    private static final java.util.regex.Pattern E4ALL_DOMAIN =
+            java.util.regex.Pattern.compile("Domain:\\s*([A-Za-z0-9-]+(?:\\.[A-Za-z0-9-]+)+)");
+
+    private static Field sessionField;
+    private static boolean sessionReflectionFailed;
+
+    /** Domain of the running e4all session, or null while it is still starting. */
+    private static String sessionDomain() {
+        if (sessionReflectionFailed) {
+            return null;
+        }
+        try {
+            if (sessionField == null) {
+                sessionField = Class.forName("link.e4mc.E4mcClient").getField("session");
+            }
+            Object session = sessionField.get(null);
+            if (session == null) {
+                return null;
+            }
+            // A stopped session from an earlier world keeps its old domain; only trust a live one.
+            Object state = session.getClass().getField("state").get(session);
+            if (state == null || !"STARTED".equals(state.toString())) {
+                return null;
+            }
+            Object domain = session.getClass().getField("assignedDomain").get(session);
+            return domain instanceof String && !J8.isBlank((String) domain) ? ((String) domain).trim() : null;
+        } catch (ClassNotFoundException | NoSuchFieldException exception) {
+            sessionReflectionFailed = true;
+            return null;
+        } catch (IllegalAccessException | RuntimeException exception) {
+            return null;
+        }
+    }
+
+    private static boolean isE4allAnnouncement(String text) {
+        return text.contains("[e4all]") && text.contains("World hosted");
+    }
+
     private static final java.util.regex.Pattern BRACKET =
             java.util.regex.Pattern.compile("\\[([A-Za-z0-9-]+(?:\\.[A-Za-z0-9-]+)+)\\]");
 
@@ -150,7 +193,7 @@ public final class E4mcDomainTracker {
     /** Warning line e4mc prints for cloudflared tunnels. */
     static boolean isE4mcNoise(ITextComponent component) {
         String text = plain(component);
-        return text.contains("cloudflared://") || text.contains(".e4mc.link");
+        return isE4allAnnouncement(text) || text.contains("cloudflared://") || text.contains(".e4mc.link");
     }
 
     static String extractDomain(ITextComponent component) {
@@ -164,8 +207,12 @@ public final class E4mcDomainTracker {
                 return J8.isBlank(text) ? null : text.trim();
             }
         }
-        // e4mc-retro prints a pre-translated plain string: "Local game hosted on domain [x.e4mc.link] ..."
         String text = plain(component);
+        if (isE4allAnnouncement(text)) {
+            java.util.regex.Matcher domain = E4ALL_DOMAIN.matcher(text);
+            return domain.find() ? domain.group(1) : null;
+        }
+        // e4mc-style plain string: "Local game hosted on domain [x.e4mc.link] ..."
         java.util.regex.Matcher matcher = BRACKET.matcher(text);
         while (matcher.find()) {
             String candidate = matcher.group(1);
