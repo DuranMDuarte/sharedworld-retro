@@ -267,7 +267,7 @@ public final class SharedWorldHostingManager {
         @Override
         public boolean isWorldOpen() {
             Minecraft minecraft = Minecraft.getMinecraft();
-            if (minecraft.isIntegratedServerRunning() || minecraft.world != null || minecraft.getConnection() != null) {
+            if (minecraft.isIntegratedServerRunning() || minecraft.theWorld != null || minecraft.getNetHandler() != null) {
                 this.worldOpenInFlight.set(false);
                 return true;
             }
@@ -277,7 +277,7 @@ public final class SharedWorldHostingManager {
         @Override
         public boolean hasAbandonedWorldOpen() {
             Minecraft minecraft = Minecraft.getMinecraft();
-            boolean nothingOpen = !minecraft.isIntegratedServerRunning() && minecraft.world == null && minecraft.getConnection() == null;
+            boolean nothingOpen = !minecraft.isIntegratedServerRunning() && minecraft.theWorld == null && minecraft.getNetHandler() == null;
             if (!this.worldOpenInFlight.get() || !nothingOpen || !isMenu(link.sharedworld.versioned.ClientCompat.currentScreen(minecraft))) {
                 this.onMenuSinceMs = 0L;
                 return false;
@@ -302,13 +302,13 @@ public final class SharedWorldHostingManager {
 
         @Override
         public boolean isSafeToDisconnect() {
-            return Minecraft.getMinecraft().world != null;
+            return Minecraft.getMinecraft().theWorld != null;
         }
 
         @Override
         public void requestDisconnect() {
             Minecraft minecraft = Minecraft.getMinecraft();
-            minecraft.addScheduledTask(() -> link.sharedworld.versioned.ClientCompat.disconnectFromWorld(minecraft));
+            link.sharedworld.versioned.ClientCompat.runOnClientThread(() -> link.sharedworld.versioned.ClientCompat.disconnectFromWorld(minecraft));
         }
 
         @Override
@@ -1008,7 +1008,7 @@ public final class SharedWorldHostingManager {
     }
 
     private boolean isClientReadyForPublish(Minecraft minecraft) {
-        return minecraft.player != null && minecraft.world != null && minecraft.getConnection() != null;
+        return minecraft.thePlayer != null && minecraft.theWorld != null && minecraft.getNetHandler() != null;
     }
 
     /**
@@ -2181,7 +2181,7 @@ public final class SharedWorldHostingManager {
 
         @Override
         public void openExistingWorld(ManagedWorldStore worldStore, WorldSummaryDto world, Path worldDirectory, java.util.function.BooleanSupplier stillWanted) {
-            Minecraft.getMinecraft().addScheduledTask(() -> {
+            link.sharedworld.versioned.ClientCompat.runOnClientThread(() -> {
                 if (!stillWanted.getAsBoolean()) {
                     return;
                 }

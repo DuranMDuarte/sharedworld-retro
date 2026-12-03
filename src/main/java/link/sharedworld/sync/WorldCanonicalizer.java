@@ -155,7 +155,7 @@ public final class WorldCanonicalizer {
         boolean materializePlayer = Files.exists(playerDataPath);
 
         NBTTagCompound levelTag = NbtCompat.readCompressed(levelDat);
-        NBTTagCompound dataTag = NbtCompat.getCompoundOrEmpty(levelTag, "Data").copy();
+        NBTTagCompound dataTag = (NBTTagCompound) NbtCompat.getCompoundOrEmpty(levelTag, "Data").copy();
         boolean changed = dataTag.hasKey(MODERN_OWNER_UUID_KEY);
         dataTag.removeTag(MODERN_OWNER_UUID_KEY);
         if (materializePlayer) {
@@ -176,12 +176,12 @@ public final class WorldCanonicalizer {
 
     private static CanonicalLevelResult canonicalizeLevelDat(Path levelDat) throws IOException {
         NBTTagCompound levelTag = NbtCompat.readCompressed(levelDat);
-        NBTTagCompound canonicalLevel = levelTag.copy();
-        NBTTagCompound dataTag = NbtCompat.getCompoundOrEmpty(canonicalLevel, "Data").copy();
+        NBTTagCompound canonicalLevel = (NBTTagCompound) levelTag.copy();
+        NBTTagCompound dataTag = (NBTTagCompound) NbtCompat.getCompoundOrEmpty(canonicalLevel, "Data").copy();
         byte[] hostPlayerBytes = null;
 
         if (dataTag.hasKey("Player")) {
-            NBTTagCompound playerTag = NbtCompat.getCompoundOrEmpty(dataTag, "Player").copy();
+            NBTTagCompound playerTag = (NBTTagCompound) NbtCompat.getCompoundOrEmpty(dataTag, "Player").copy();
             dataTag.removeTag("Player");
             hostPlayerBytes = writeCompressed(playerTag);
         }

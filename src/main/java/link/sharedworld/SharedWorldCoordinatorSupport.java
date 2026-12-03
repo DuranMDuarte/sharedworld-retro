@@ -119,7 +119,7 @@ public final class SharedWorldCoordinatorSupport {
 
             @Override
             public boolean hasLevel() {
-                return Minecraft.getMinecraft().world != null;
+                return Minecraft.getMinecraft().theWorld != null;
             }
 
             @Override
@@ -186,11 +186,6 @@ public final class SharedWorldCoordinatorSupport {
 
     /** Runs on the client thread: inline when already there, else scheduled. */
     private static void onMainThread(Runnable action) {
-        Minecraft minecraft = Minecraft.getMinecraft();
-        if (minecraft.isCallingFromMinecraftThread()) {
-            action.run();
-            return;
-        }
-        minecraft.addScheduledTask(action);
+        link.sharedworld.versioned.ClientCompat.runOnClientThread(action);
     }
 }

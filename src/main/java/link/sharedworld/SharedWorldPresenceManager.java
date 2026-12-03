@@ -96,7 +96,7 @@ public final class SharedWorldPresenceManager implements link.sharedworld.realti
         if (session == null || session.role() != SharedWorldPlaySessionTracker.SessionRole.GUEST) {
             return;
         }
-        if (client.world == null || client.getConnection() == null) {
+        if (client.theWorld == null || client.getNetHandler() == null) {
             return;
         }
 
@@ -337,7 +337,7 @@ public final class SharedWorldPresenceManager implements link.sharedworld.realti
      */
     private static void handleForcedGuestExit(ForcedExitReason reason, String worldId) {
         Minecraft client = Minecraft.getMinecraft();
-        client.addScheduledTask(() -> {
+        link.sharedworld.versioned.ClientCompat.runOnClientThread(() -> {
             SharedWorldPlaySessionTracker.ActiveWorldSession session = SharedWorldClient.playSessionTracker().currentSession();
             if (!matchesForcedGuestSession(session, worldId)) {
                 return;

@@ -1,15 +1,28 @@
 package link.sharedworld.versioned;
 
+import javax.swing.JDialog;
 import javax.swing.JFileChooser;
+import javax.swing.JFrame;
 import javax.swing.SwingUtilities;
+import javax.swing.WindowConstants;
 import javax.swing.filechooser.FileNameExtensionFilter;
+import java.awt.Dialog;
 import java.io.File;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Consumer;
 
-/** Swing dialogs (LWJGL 2 has no native dialogs). The callback runs on the client thread; null = cancelled. */
+/**
+ * Swing dialogs (LWJGL 2 has no native dialogs). The callback runs on the client thread; null = cancelled.
+ *
+ * <p>The chooser runs inside its own modal {@link JDialog} with an always-on-top owner: a bare
+ * {@code showOpenDialog(null)} could end up behind the fullscreen game window (and its modal loop then
+ * looked like "the picker only opens once"). The {@code OPEN} guard is always cleared when the dialog
+ * closes, so a later click can open it again.</p>
+ */
 public final class FileDialogCompat {
     private static final AtomicBoolean OPEN = new AtomicBoolean();
+    /** Kept alive across calls: an ownerless dialog is unreliable on Windows. Created on the EDT. */
+    private static JFrame owner;
 
     private FileDialogCompat() {
     }
@@ -26,29 +39,40 @@ public final class FileDialogCompat {
         if (!OPEN.compareAndSet(false, true)) {
             return;
         }
-        Thread thread = new Thread(new Runnable() {
+        SwingUtilities.invokeLater(new Runnable() {
             @Override
             public void run() {
                 String result = null;
                 try {
+                    JFrame frame = ownerFrame();
+                    final JFileChooser chooser = new JFileChooser(defaultPath == null ? null : new File(defaultPath));
+                    chooser.setDialogTitle(title);
+                    chooser.setDialogType(JFileChooser.OPEN_DIALOG);
+                    if (folder) {
+                        chooser.setFileSelectionMode(JFileChooser.DIRECTORIES_ONLY);
+                    } else {
+                        chooser.setFileFilter(new FileNameExtensionFilter("PNG", "png"));
+                    }
+
+                    final JDialog dialog = new JDialog(frame, title, Dialog.ModalityType.APPLICATION_MODAL);
                     final String[] holder = new String[1];
-                    SwingUtilities.invokeAndWait(new Runnable() {
-                        @Override
-                        public void run() {
-                            JFileChooser chooser = new JFileChooser(defaultPath == null ? null : new File(defaultPath));
-                            chooser.setDialogTitle(title);
-                            if (folder) {
-                                chooser.setFileSelectionMode(JFileChooser.DIRECTORIES_ONLY);
-                            } else {
-                                chooser.setFileFilter(new FileNameExtensionFilter("PNG", "png"));
-                            }
-                            if (chooser.showOpenDialog(null) == JFileChooser.APPROVE_OPTION) {
-                                holder[0] = chooser.getSelectedFile().getAbsolutePath();
+                    chooser.addActionListener(event -> {
+                        if (JFileChooser.APPROVE_SELECTION.equals(event.getActionCommand())) {
+                            File selected = chooser.getSelectedFile();
+                            if (selected != null) {
+                                holder[0] = selected.getAbsolutePath();
                             }
                         }
+                        dialog.dispose();
                     });
+                    dialog.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
+                    dialog.getContentPane().add(chooser);
+                    dialog.pack();
+                    dialog.setLocationRelativeTo(frame);
+                    dialog.setAlwaysOnTop(true);
+                    dialog.setVisible(true);
                     result = holder[0];
-                } catch (Exception ignored) {
+                } catch (Throwable ignored) {
                     result = null;
                 } finally {
                     OPEN.set(false);
@@ -61,8 +85,17 @@ public final class FileDialogCompat {
                     }
                 });
             }
-        }, "sharedworld-file-dialog");
-        thread.setDaemon(true);
-        thread.start();
+        });
+    }
+
+    /** Must be called on the EDT. */
+    private static JFrame ownerFrame() {
+        if (owner == null || !owner.isDisplayable()) {
+            owner = new JFrame("SharedWorld");
+            owner.setUndecorated(true);
+            owner.setSize(1, 1);
+            owner.setLocationRelativeTo(null);
+        }
+        return owner;
     }
 }

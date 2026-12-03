@@ -49,7 +49,7 @@ public final class SharedWorldGuestRuntimeWatcher implements link.sharedworld.re
             clearActiveWorld(session == null ? null : session.worldId());
             return;
         }
-        if (client.world == null || client.getConnection() == null) {
+        if (client.theWorld == null || client.getNetHandler() == null) {
             return;
         }
         adoptSessionWorld(session);
@@ -96,7 +96,7 @@ public final class SharedWorldGuestRuntimeWatcher implements link.sharedworld.re
      */
     private static boolean guestWorldIsOpen() {
         Minecraft client = Minecraft.getMinecraft();
-        return client.world != null && client.getConnection() != null;
+        return client.theWorld != null && client.getNetHandler() != null;
     }
 
     /**

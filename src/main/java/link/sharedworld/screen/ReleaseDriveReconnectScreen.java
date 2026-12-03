@@ -77,7 +77,7 @@ public final class ReleaseDriveReconnectScreen extends BaseScreen {
                 try {
                     link.sharedworld.api.SharedWorldModels.StorageLinkSessionDto session = SharedWorldClient.apiClient().createStorageLink(true);
                     final String url = session.authUrl();
-                    net.minecraft.client.Minecraft.getMinecraft().addScheduledTask(new Runnable() {
+                    link.sharedworld.versioned.ClientCompat.runOnClientThread(new Runnable() {
                         @Override
                         public void run() {
                             net.minecraft.client.gui.GuiScreen.setClipboardString(url);
@@ -115,7 +115,7 @@ public final class ReleaseDriveReconnectScreen extends BaseScreen {
     }
 
     private void finished(final int myGeneration, final String error) {
-        net.minecraft.client.Minecraft.getMinecraft().addScheduledTask(new Runnable() {
+        link.sharedworld.versioned.ClientCompat.runOnClientThread(new Runnable() {
             @Override
             public void run() {
                 if (myGeneration != generation) {

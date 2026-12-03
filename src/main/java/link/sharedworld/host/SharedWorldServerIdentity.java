@@ -18,7 +18,7 @@ public final class SharedWorldServerIdentity {
     }
 
     public static Path serverRoot(MinecraftServer server) {
-        return server.getDataDirectory().toPath().resolve("saves").resolve(server.getFolderName()).toAbsolutePath().normalize();
+        return server.getFile("saves").toPath().resolve(server.getFolderName()).toAbsolutePath().normalize();
     }
 
     /** Whether the server is running any managed working copy. */

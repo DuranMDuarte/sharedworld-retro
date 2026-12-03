@@ -76,10 +76,10 @@ public final class HostEnvironmentWarningScreen extends BaseScreen {
             int shown = 0;
             for (String mod : this.changes.missingMods()) {
                 if (y > this.height - 70 || shown >= 10) {
-                    this.drawCenteredString(this.fontRenderer, "...", this.width / 2, y, 0xA0A0A0);
+                    this.drawCenteredString(this.fontRendererObj, "...", this.width / 2, y, 0xA0A0A0);
                     break;
                 }
-                this.drawCenteredString(this.fontRenderer, "- " + mod, this.width / 2, y, 0xA0A0A0);
+                this.drawCenteredString(this.fontRendererObj, "- " + mod, this.width / 2, y, 0xA0A0A0);
                 y += 11;
                 shown++;
             }

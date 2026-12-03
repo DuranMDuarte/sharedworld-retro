@@ -24,7 +24,6 @@ public final class E4mcDomainTracker {
     private static volatile boolean pinned;
     private static ChatLine lastSeenLine;
     private static Field chatLinesField;
-    private static Field drawnLinesField;
     private static Method chatComponentGetter;
     private static boolean reflectionFailed;
 
@@ -66,81 +65,28 @@ public final class E4mcDomainTracker {
         if (lines == null || lines.isEmpty()) {
             return;
         }
-        // chatLines is newest-first.
-        java.util.List<ChatLine> found = new java.util.ArrayList<ChatLine>();
+        // chatLines is newest-first. Only read the new lines; the e4mc message stays visible in chat.
         for (ChatLine line : lines) {
             if (line == lastSeenLine) {
                 break;
             }
-            IChatComponent component = component(line);
-            String domain = extractDomain(component);
+            String domain = extractDomain(component(line));
             if (domain != null) {
                 captureAssignedDomain(domain);
             }
-            if (domain != null || isE4mcNoise(component)) {
-                found.add(line);
-            }
         }
-        for (ChatLine line : found) {
-            hideAnnouncement(minecraft.ingameGUI.getChatGUI(), lines, line);
-        }
-        lastSeenLine = lines.isEmpty() ? null : lines.get(0);
-        sweepDrawn(minecraft.ingameGUI.getChatGUI());
-    }
-
-    /** Safety net: drop any wrapped, drawn line that still carries the e4mc announcement. */
-    @SuppressWarnings("unchecked")
-    private static void sweepDrawn(GuiNewChat chat) {
-        try {
-            if (drawnLinesField == null) {
-                drawnLinesField = findField(GuiNewChat.class, "drawnChatLines", "field_146253_i");
-            }
-            List<ChatLine> drawn = (List<ChatLine>) drawnLinesField.get(chat);
-            for (int i = drawn.size() - 1; i >= 0; i--) {
-                if (isE4mcNoise(component(drawn.get(i)))) {
-                    drawn.remove(i);
-                }
-            }
-        } catch (ReflectiveOperationException | RuntimeException exception) {
-            // best effort
-        }
+        lastSeenLine = lines.get(0);
     }
 
     /**
-     * Removes the e4mc announcement (it carries a clickable Stop) from the chat history and from the
-     * already wrapped, drawn lines, so nobody can click it by accident.
+     * Chat-event path: read the domain out of an incoming e4mc message but leave the message in the chat.
+     * The old implementation swallowed it (and its clickable Stop), which hid useful connection info.
      */
-    @SuppressWarnings("unchecked")
-    private static void hideAnnouncement(GuiNewChat chat, List<ChatLine> lines, ChatLine announcement) {
-        String full = plain(component(announcement));
-        int stamp = announcement.getUpdatedCounter();
-        lines.remove(announcement);
-        try {
-            if (drawnLinesField == null) {
-                drawnLinesField = findField(GuiNewChat.class, "drawnChatLines", "field_146253_i");
-            }
-            List<ChatLine> drawn = (List<ChatLine>) drawnLinesField.get(chat);
-            java.util.Iterator<ChatLine> iterator = drawn.iterator();
-            while (iterator.hasNext()) {
-                ChatLine piece = iterator.next();
-                if (piece.getUpdatedCounter() == stamp
-                        && full.contains(plain(component(piece)).trim())) {
-                    iterator.remove();
-                }
-            }
-        } catch (ReflectiveOperationException | RuntimeException exception) {
-            // the history line is already gone; the wrapped copy fades out on its own
-        }
-    }
-
-    /** Chat-event path: when the announcement arrives as a received message, take the domain and swallow it. */
-    public static boolean consumeAnnouncement(IChatComponent component) {
+    public static void observeChat(IChatComponent component) {
         String domain = extractDomain(component);
         if (domain != null) {
             captureAssignedDomain(domain);
-            return true;
         }
-        return isE4mcNoise(component);
     }
 
     private static final java.util.regex.Pattern BRACKET =
@@ -148,12 +94,6 @@ public final class E4mcDomainTracker {
 
     private static String plain(IChatComponent component) {
         return component.getUnformattedText().replaceAll("\u00a7.", "");
-    }
-
-    /** Warning line e4mc prints for cloudflared tunnels. */
-    static boolean isE4mcNoise(IChatComponent component) {
-        String text = plain(component);
-        return text.contains("cloudflared://") || text.contains(".e4mc.link");
     }
 
     static String extractDomain(IChatComponent component) {

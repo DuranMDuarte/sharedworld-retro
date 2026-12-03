@@ -36,7 +36,7 @@ public final class ManagedWorldStore {
     private final Path sharedWorldRoot;
 
     public ManagedWorldStore() {
-        this(Minecraft.getMinecraft().gameDir.toPath().resolve("sharedworld").resolve("worlds"));
+        this(Minecraft.getMinecraft().mcDataDir.toPath().resolve("sharedworld").resolve("worlds"));
     }
 
     public ManagedWorldStore(Path sharedWorldRoot) {

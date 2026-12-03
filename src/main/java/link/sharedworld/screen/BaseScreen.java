@@ -38,7 +38,7 @@ public abstract class BaseScreen extends GuiScreen {
     }
 
     protected GuiTextField addField(int x, int y, int width, int maxLength, String initial) {
-        GuiTextField field = new GuiTextField(100 + this.fields.size(), this.fontRenderer, x, y, width, 20);
+        GuiTextField field = new GuiTextField(this.fontRendererObj, x, y, width, 20);
         field.setMaxStringLength(maxLength);
         field.setText(initial == null ? "" : initial);
         if (this.fields.isEmpty()) {
@@ -73,7 +73,7 @@ public abstract class BaseScreen extends GuiScreen {
     }
 
     @Override
-    protected void actionPerformed(GuiButton button) throws IOException {
+    protected void actionPerformed(GuiButton button) {
         Runnable action = this.actions.get(button.id);
         if (action != null) {
             action.run();
@@ -81,7 +81,7 @@ public abstract class BaseScreen extends GuiScreen {
     }
 
     @Override
-    protected void keyTyped(char typedChar, int keyCode) throws IOException {
+    protected void keyTyped(char typedChar, int keyCode) {
         if (keyCode == 1) { // Esc
             this.onEscape();
             return;
@@ -106,7 +106,7 @@ public abstract class BaseScreen extends GuiScreen {
     }
 
     @Override
-    protected void mouseClicked(int mouseX, int mouseY, int mouseButton) throws IOException {
+    protected void mouseClicked(int mouseX, int mouseY, int mouseButton) {
         super.mouseClicked(mouseX, mouseY, mouseButton);
         for (GuiTextField field : this.fields) {
             field.mouseClicked(mouseX, mouseY, mouseButton);
@@ -129,16 +129,16 @@ public abstract class BaseScreen extends GuiScreen {
 
     /** Draws word-wrapped centered text; returns the y below the last line. */
     protected int drawWrapped(String text, int y, int color) {
-        List<String> lines = this.fontRenderer.listFormattedStringToWidth(text, Math.min(this.width - 60, 320));
+        List<String> lines = this.fontRendererObj.listFormattedStringToWidth(text, Math.min(this.width - 60, 320));
         for (String line : lines) {
-            this.drawCenteredString(this.fontRenderer, line, this.width / 2, y, color);
+            this.drawCenteredString(this.fontRendererObj, line, this.width / 2, y, color);
             y += 12;
         }
         return y;
     }
 
     protected void drawTitle(String title, int y) {
-        this.drawCenteredString(this.fontRenderer, title, this.width / 2, y, 0xFFFFFF);
+        this.drawCenteredString(this.fontRendererObj, title, this.width / 2, y, 0xFFFFFF);
     }
 
     protected void goTo(GuiScreen screen) {
@@ -150,7 +150,7 @@ public abstract class BaseScreen extends GuiScreen {
         int barWidth = Math.min(this.width - 80, 240);
         int left = this.width / 2 - barWidth / 2;
         this.drawTitle(state.title().getString(), centerY - 28);
-        this.drawCenteredString(this.fontRenderer, state.label().getString(), this.width / 2, centerY - 14, 0xA0A0A0);
+        this.drawCenteredString(this.fontRendererObj, state.label().getString(), this.width / 2, centerY - 14, 0xA0A0A0);
         drawRect(left, centerY, left + barWidth, centerY + 8, 0xFF303030);
         Double fraction = state.mode() == SharedWorldProgressState.ProgressMode.DETERMINATE ? state.displayedFraction() : null;
         if (fraction != null) {

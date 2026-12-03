@@ -181,7 +181,7 @@ public final class CreateSharedWorldScreen extends BaseScreen {
                 }
                 final StorageLinkSessionDto finalLinked = linked;
                 final String finalError = error;
-                net.minecraft.client.Minecraft.getMinecraft().addScheduledTask(new Runnable() {
+                link.sharedworld.versioned.ClientCompat.runOnClientThread(new Runnable() {
                     @Override
                     public void run() {
                         if (generation != linkGeneration) {
@@ -225,14 +225,14 @@ public final class CreateSharedWorldScreen extends BaseScreen {
     protected void drawContent(int mouseX, int mouseY, float partialTicks) {
         int cx = this.width / 2;
         this.drawTitle(SharedWorldText.string("screen.sharedworld.create_title"), 24);
-        this.drawString(this.fontRenderer, SharedWorldText.string("screen.sharedworld.create_pick_save"), cx - 100, 40, 0xA0A0A0);
+        this.drawString(this.fontRendererObj, SharedWorldText.string("screen.sharedworld.create_pick_save"), cx - 100, 40, 0xA0A0A0);
         if (this.saves.isEmpty()) {
             this.drawTitle(SharedWorldText.string("screen.sharedworld.create_no_saves"), 58);
         } else {
-            this.drawTitle(SharedWorldText.truncate(this.fontRenderer, this.saves.get(this.saveIndex).displayName(), 140), 58);
+            this.drawTitle(SharedWorldText.truncate(this.fontRendererObj, this.saves.get(this.saveIndex).displayName(), 140), 58);
         }
-        this.drawString(this.fontRenderer, SharedWorldText.string("screen.sharedworld.create_name"), cx - 100, 82, 0xA0A0A0);
-        this.drawString(this.fontRenderer, SharedWorldText.string("screen.sharedworld.create_motd"), cx - 100, 120, 0xA0A0A0);
+        this.drawString(this.fontRendererObj, SharedWorldText.string("screen.sharedworld.create_name"), cx - 100, 82, 0xA0A0A0);
+        this.drawString(this.fontRendererObj, SharedWorldText.string("screen.sharedworld.create_motd"), cx - 100, 120, 0xA0A0A0);
         String driveLine;
         if (!this.accountChecked) {
             driveLine = SharedWorldText.string("screen.sharedworld.account_status_loading");

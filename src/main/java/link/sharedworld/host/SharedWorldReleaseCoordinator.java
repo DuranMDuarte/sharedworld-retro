@@ -127,7 +127,7 @@ public final class SharedWorldReleaseCoordinator {
                     }
                 },
                 new SharedWorldReleaseStore(),
-                SharedWorldCoordinatorSupport.asyncBridge(SharedWorldClient.ioExecutor(), runnable -> Minecraft.getMinecraft().addScheduledTask(runnable)),
+                SharedWorldCoordinatorSupport.asyncBridge(SharedWorldClient.ioExecutor(), runnable -> link.sharedworld.versioned.ClientCompat.runOnClientThread(runnable)),
                 SharedWorldCoordinatorSupport.systemClock(),
                 SharedWorldCoordinatorSupport.liveClientShell(),
                 SharedWorldCoordinatorSupport.currentPlayerIdentity(),

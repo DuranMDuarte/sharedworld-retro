@@ -64,9 +64,9 @@ public final class RedeemInviteScreen extends BaseScreen {
     @Override
     protected void drawContent(int mouseX, int mouseY, float partialTicks) {
         this.drawTitle(SharedWorldText.string("screen.sharedworld.redeem_title"), 32);
-        this.drawString(this.fontRenderer, SharedWorldText.string("screen.sharedworld.invite_code"), this.width / 2 - 100, 92, 0xA0A0A0);
+        this.drawString(this.fontRendererObj, SharedWorldText.string("screen.sharedworld.invite_code"), this.width / 2 - 100, 92, 0xA0A0A0);
         int statusY = Math.min(158, this.height / 4 + 96 - 12);
-        this.drawString(this.fontRenderer, this.status, this.width / 2 - 100, statusY, 0xA0A0A0);
+        this.drawString(this.fontRendererObj, this.status, this.width / 2 - 100, statusY, 0xA0A0A0);
     }
 
     private void submit() {

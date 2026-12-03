@@ -16,7 +16,7 @@ final class Async {
         CompletableFuture.supplyAsync(task, SharedWorldClient.ioExecutor()).whenComplete(new BiConsumer<T, Throwable>() {
             @Override
             public void accept(final T result, final Throwable error) {
-                Minecraft.getMinecraft().addScheduledTask(new Runnable() {
+                link.sharedworld.versioned.ClientCompat.runOnClientThread(new Runnable() {
                     @Override
                     public void run() {
                         onClientThread.accept(result, error);

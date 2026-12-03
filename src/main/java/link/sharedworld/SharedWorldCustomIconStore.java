@@ -111,7 +111,7 @@ public final class SharedWorldCustomIconStore {
 
     public Path cachedIconPath(String storageKey) {
         String safeName = storageKey.replaceAll("[^a-zA-Z0-9._-]", "_");
-        return Minecraft.getMinecraft().gameDir.toPath()
+        return Minecraft.getMinecraft().mcDataDir.toPath()
                 .resolve("sharedworld")
                 .resolve("icons")
                 .resolve(safeName);

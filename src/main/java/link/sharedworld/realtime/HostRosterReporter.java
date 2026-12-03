@@ -98,12 +98,16 @@ public final class HostRosterReporter {
     /** Stable order so roster equality means roster identity. */
     static List<RoomPlayerDto> readRoster(MinecraftServer server) {
         List<RoomPlayerDto> roster = new ArrayList<>();
-        net.minecraft.server.management.PlayerList playerList = server.getPlayerList();
+        net.minecraft.server.management.ServerConfigurationManager playerList = server.getConfigurationManager();
         if (playerList == null) {
             return roster;
         }
-        for (net.minecraft.entity.player.EntityPlayerMP player : playerList.getPlayers()) {
-            roster.add(new RoomPlayerDto(player.getUniqueID().toString(), player.getName()));
+        for (Object candidate : playerList.playerEntityList) {
+            if (!(candidate instanceof net.minecraft.entity.player.EntityPlayerMP)) {
+                continue;
+            }
+            net.minecraft.entity.player.EntityPlayerMP player = (net.minecraft.entity.player.EntityPlayerMP) candidate;
+            roster.add(new RoomPlayerDto(player.getUniqueID().toString(), player.getGameProfile().getName()));
         }
         roster.sort(Comparator.comparing(RoomPlayerDto::playerUuid));
         return roster;

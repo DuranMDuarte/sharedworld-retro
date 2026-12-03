@@ -208,7 +208,7 @@ public final class SharedWorldOptionsScreen extends BaseScreen {
                     if (url == null) {
                         failure = SharedWorldText.string("screen.sharedworld.storage_missing_auth_url");
                     } else {
-                        net.minecraft.client.Minecraft.getMinecraft().addScheduledTask(new Runnable() {
+                        link.sharedworld.versioned.ClientCompat.runOnClientThread(new Runnable() {
                             @Override
                             public void run() {
                                 GuiScreen.setClipboardString(url);
@@ -249,7 +249,7 @@ public final class SharedWorldOptionsScreen extends BaseScreen {
     private String activeProvider;
 
     private void finishLink(final int mine, final String failure) {
-        net.minecraft.client.Minecraft.getMinecraft().addScheduledTask(new Runnable() {
+        link.sharedworld.versioned.ClientCompat.runOnClientThread(new Runnable() {
             @Override
             public void run() {
                 if (mine != generation) {
@@ -307,29 +307,29 @@ public final class SharedWorldOptionsScreen extends BaseScreen {
     protected void drawContent(int mouseX, int mouseY, float partialTicks) {
         int cx = this.width / 2;
         int left = cx - 150;
-        this.drawCenteredString(this.fontRenderer, SharedWorldText.string("screen.sharedworld.ret_options_title"), cx, 16, 0xFFFFFF);
-        this.drawCenteredString(this.fontRenderer, SharedWorldText.truncate(this.fontRenderer,
+        this.drawCenteredString(this.fontRendererObj, SharedWorldText.string("screen.sharedworld.ret_options_title"), cx, 16, 0xFFFFFF);
+        this.drawCenteredString(this.fontRendererObj, SharedWorldText.truncate(this.fontRendererObj,
                 SharedWorldText.string("screen.sharedworld.ret_storage_hint"), 300), cx, 32, 0xA0A0A0);
-        this.drawString(this.fontRenderer, SharedWorldText.truncate(this.fontRenderer, statusLine(this.drive, false), 300), left, 50, 0xB0B0B0);
-        this.drawString(this.fontRenderer, SharedWorldText.truncate(this.fontRenderer, statusLine(this.s3, true), 300), left, 100, 0xB0B0B0);
-        this.drawString(this.fontRenderer, SharedWorldText.string("screen.sharedworld.custom_join_address"), left, 150, 0xA0A0A0);
+        this.drawString(this.fontRendererObj, SharedWorldText.truncate(this.fontRendererObj, statusLine(this.drive, false), 300), left, 50, 0xB0B0B0);
+        this.drawString(this.fontRendererObj, SharedWorldText.truncate(this.fontRendererObj, statusLine(this.s3, true), 300), left, 100, 0xB0B0B0);
+        this.drawString(this.fontRendererObj, SharedWorldText.string("screen.sharedworld.custom_join_address"), left, 150, 0xA0A0A0);
         int y = 186;
         if (!this.joinValid()) {
-            this.drawString(this.fontRenderer, SharedWorldText.truncate(this.fontRenderer,
+            this.drawString(this.fontRendererObj, SharedWorldText.truncate(this.fontRendererObj,
                     SharedWorldText.string("screen.sharedworld.custom_join_address_invalid"), 300), left, y, 0xFF5555);
             y += 12;
         }
         y = this.drawWrappedAt(SharedWorldText.string("screen.sharedworld.custom_join_address_explain_1"), left, y, 300) + 4;
         this.drawWrappedAt(SharedWorldText.string("screen.sharedworld.custom_join_address_explain_3"), left, y, 300);
         if (!this.banner.isEmpty()) {
-            this.drawCenteredString(this.fontRenderer, SharedWorldText.truncate(this.fontRenderer, this.banner.text(), this.width - 20),
+            this.drawCenteredString(this.fontRendererObj, SharedWorldText.truncate(this.fontRendererObj, this.banner.text(), this.width - 20),
                     cx, this.height - 44, this.banner.color());
         }
     }
 
     private int drawWrappedAt(String text, int x, int y, int width) {
-        for (Object line : this.fontRenderer.listFormattedStringToWidth(text, width)) {
-            this.drawString(this.fontRenderer, String.valueOf(line), x, y, 0xA0A0A0);
+        for (Object line : this.fontRendererObj.listFormattedStringToWidth(text, width)) {
+            this.drawString(this.fontRendererObj, String.valueOf(line), x, y, 0xA0A0A0);
             y += 10;
         }
         return y;

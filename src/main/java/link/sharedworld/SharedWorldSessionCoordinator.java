@@ -68,7 +68,7 @@ public final class SharedWorldSessionCoordinator {
                     }
                 },
                 new SharedWorldRecoveryStore(),
-                SharedWorldCoordinatorSupport.asyncBridge(SharedWorldClient.ioExecutor(), runnable -> Minecraft.getMinecraft().addScheduledTask(runnable)),
+                SharedWorldCoordinatorSupport.asyncBridge(SharedWorldClient.ioExecutor(), runnable -> link.sharedworld.versioned.ClientCompat.runOnClientThread(runnable)),
                 SharedWorldCoordinatorSupport.systemClock(),
                 SharedWorldCoordinatorSupport.liveClientShell(),
                 SharedWorldCoordinatorSupport.currentPlayerIdentity(),

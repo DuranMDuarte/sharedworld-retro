@@ -35,8 +35,11 @@ public final class ServerSettingsCompat {
             if (world == null) {
                 continue;
             }
-            // vanilla's setDifficultyForAllWorlds: hardcore worlds stay on HARD
-            world.difficultySetting = world.getWorldInfo().isHardcoreModeEnabled() ? EnumDifficulty.HARD : difficulty;
+            // vanilla's setDifficultyForAllWorlds: hardcore worlds stay on HARD, and the
+            // spawn flags follow the new difficulty (PEACEFUL stops hostile spawning).
+            EnumDifficulty effective = world.getWorldInfo().isHardcoreModeEnabled() ? EnumDifficulty.HARD : difficulty;
+            world.difficultySetting = effective;
+            world.setAllowedSpawnTypes(effective != EnumDifficulty.PEACEFUL, true);
         }
     }
 

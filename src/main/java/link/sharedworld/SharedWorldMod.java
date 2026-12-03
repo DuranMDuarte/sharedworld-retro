@@ -21,7 +21,6 @@ import net.minecraftforge.common.MinecraftForge;
         modid = SharedWorldClient.MOD_ID,
         name = "SharedWorld Retro",
         version = Tags.VERSION,
-        clientSideOnly = true,
         acceptableRemoteVersions = "*",
         acceptedMinecraftVersions = "[1.7.10]",
         dependencies = "after:e4mc_retro_minecraft"

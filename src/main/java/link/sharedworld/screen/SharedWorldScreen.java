@@ -339,7 +339,7 @@ public final class SharedWorldScreen extends BaseScreen {
     }
 
     @Override
-    public void handleMouseInput() throws java.io.IOException {
+    public void handleMouseInput() {
         super.handleMouseInput();
         int wheel = org.lwjgl.input.Mouse.getEventDWheel();
         if (wheel != 0) {
@@ -380,12 +380,12 @@ public final class SharedWorldScreen extends BaseScreen {
             boolean isSelected = world.id().equals(this.selectedId);
             drawRect(left, top, left + 300, top + ROW_HEIGHT - 2, isSelected ? 0xFF505050 : 0xFF202020);
             IconRenderer.draw(this.iconTextures.get(world.id()), left + 2, top + 1, 32);
-            this.drawString(this.fontRenderer, SharedWorldText.truncate(this.fontRenderer, SharedWorldText.displayWorldName(world), 250), left + 40, top + 4, 0xFFFFFF);
+            this.drawString(this.fontRendererObj, SharedWorldText.truncate(this.fontRendererObj, SharedWorldText.displayWorldName(world), 250), left + 40, top + 4, 0xFFFFFF);
             String status = world.activeHostPlayerName() != null
                     ? SharedWorldText.string("screen.sharedworld.status_hosted_by", world.activeHostPlayerName()) + " (" + world.onlinePlayerCount() + ")"
                     : SharedWorldText.string("screen.sharedworld.row_offline") + " | " + lastHosted(world);
-            this.drawString(this.fontRenderer, SharedWorldText.truncate(this.fontRenderer, SharedWorldText.displayMotd(world, isOwner(world)), 250), left + 40, top + 16, 0xB0B0B0);
-            this.drawString(this.fontRenderer, SharedWorldText.truncate(this.fontRenderer, status, 250), left + 40, top + 29, 0x909090);
+            this.drawString(this.fontRendererObj, SharedWorldText.truncate(this.fontRendererObj, SharedWorldText.displayMotd(world, isOwner(world)), 250), left + 40, top + 16, 0xB0B0B0);
+            this.drawString(this.fontRendererObj, SharedWorldText.truncate(this.fontRendererObj, status, 250), left + 40, top + 29, 0x909090);
         }
         if (this.worlds.size() > rows) {
             int trackTop = LIST_TOP;
@@ -410,6 +410,6 @@ public final class SharedWorldScreen extends BaseScreen {
     }
 
     private void drawTitle(String text, int y, int color) {
-        this.drawCenteredString(this.fontRenderer, text, this.width / 2, y, color);
+        this.drawCenteredString(this.fontRendererObj, text, this.width / 2, y, color);
     }
 }

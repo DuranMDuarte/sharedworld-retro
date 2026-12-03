@@ -59,7 +59,7 @@ public final class SharedWorldGuestCacheWarmer implements link.sharedworld.realt
             clearActiveWorld(session == null ? null : session.worldId());
             return;
         }
-        if (client.world == null || client.getConnection() == null) {
+        if (client.theWorld == null || client.getNetHandler() == null) {
             return;
         }
         if (SharedWorldClient.hostingManager().phase() != link.sharedworld.host.SharedWorldHostingManager.Phase.IDLE) {

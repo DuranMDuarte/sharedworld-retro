@@ -112,12 +112,10 @@ public final class SharedWorldForgeEvents {
 
     // ------------------------------------------------------------------ Forge bus
 
-    /** Keeps the e4mc tunnel announcement (and its clickable Stop) out of the chat. */
+    /** Reads the e4mc tunnel domain from chat without hiding the message (players asked to see it). */
     @SubscribeEvent
     public void onChatReceived(ClientChatReceivedEvent event) {
-        if (link.sharedworld.integration.E4mcDomainTracker.consumeAnnouncement(event.message)) {
-            event.setCanceled(true);
-        }
+        link.sharedworld.integration.E4mcDomainTracker.observeChat(event.message);
     }
 
     /**

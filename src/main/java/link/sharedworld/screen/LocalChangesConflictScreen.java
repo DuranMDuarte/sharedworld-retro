@@ -87,7 +87,7 @@ public final class LocalChangesConflictScreen extends BaseScreen {
         this.drawTitle(SharedWorldText.string("screen.sharedworld.local_changes_title"), top);
         int y = this.drawWrapped(SharedWorldText.string("screen.sharedworld.local_changes_body",
                 SharedWorldText.displayWorldName(this.prompt.worldName())), top + 20, 0xFFFFFF);
-        this.drawCenteredString(this.fontRenderer,
+        this.drawCenteredString(this.fontRendererObj,
                 SharedWorldText.string("screen.sharedworld.local_changes_countdown", Math.max(0, (AUTO_CANCEL_TICKS - this.ticksShown) / 20)),
                 this.width / 2, y + 6, 0xA0A0A0);
     }

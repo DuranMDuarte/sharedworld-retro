@@ -97,7 +97,7 @@ public final class EditSharedWorldScreen extends BaseScreen {
                 SharedWorldClient.ioExecutor(), new Consumer<Runnable>() {
             @Override
             public void accept(Runnable task) {
-                Minecraft.getMinecraft().addScheduledTask(task);
+                link.sharedworld.versioned.ClientCompat.runOnClientThread(task);
             }
         });
         this.reload();
@@ -365,7 +365,7 @@ public final class EditSharedWorldScreen extends BaseScreen {
         SharedWorldClient.customIconStore().chooseIcon(new Consumer<SelectedIcon>() {
             @Override
             public void accept(final SelectedIcon icon) {
-                Minecraft.getMinecraft().addScheduledTask(new Runnable() {
+                link.sharedworld.versioned.ClientCompat.runOnClientThread(new Runnable() {
                     @Override
                     public void run() {
                         selectedIcon = icon;
@@ -377,7 +377,7 @@ public final class EditSharedWorldScreen extends BaseScreen {
         }, new Consumer<Exception>() {
             @Override
             public void accept(final Exception error) {
-                Minecraft.getMinecraft().addScheduledTask(new Runnable() {
+                link.sharedworld.versioned.ClientCompat.runOnClientThread(new Runnable() {
                     @Override
                     public void run() {
                         banner.set(SharedWorldStatusBanner.Kind.ERROR, Component.literal(
@@ -651,7 +651,7 @@ public final class EditSharedWorldScreen extends BaseScreen {
     }
 
     @Override
-    public void handleMouseInput() throws java.io.IOException {
+    public void handleMouseInput() {
         super.handleMouseInput();
         int wheel = org.lwjgl.input.Mouse.getEventDWheel();
         if (wheel != 0 && (this.tab == TAB_MEMBERS || this.tab == TAB_BACKUPS)) {
@@ -696,19 +696,19 @@ public final class EditSharedWorldScreen extends BaseScreen {
     protected void drawContent(int mouseX, int mouseY, float partialTicks) {
         int cx = this.width / 2;
         int left = cx - 150;
-        this.drawCenteredString(this.fontRenderer, SharedWorldText.string("screen.sharedworld.edit_title"), cx, 14, 0xFFFFFF);
+        this.drawCenteredString(this.fontRendererObj, SharedWorldText.string("screen.sharedworld.edit_title"), cx, 14, 0xFFFFFF);
         if (this.loading || this.details == null) {
-            this.drawCenteredString(this.fontRenderer, SharedWorldText.string("screen.sharedworld.edit_status_loading"), cx, 62, 0xA0A0A0);
+            this.drawCenteredString(this.fontRendererObj, SharedWorldText.string("screen.sharedworld.edit_status_loading"), cx, 62, 0xA0A0A0);
         } else if (this.tab == TAB_GENERAL) {
-            this.drawString(this.fontRenderer, SharedWorldText.string("screen.sharedworld.world_name"), left, 52, 0xA0A0A0);
-            this.drawString(this.fontRenderer, SharedWorldText.string("screen.sharedworld.motd"), left, 86, 0xA0A0A0);
+            this.drawString(this.fontRendererObj, SharedWorldText.string("screen.sharedworld.world_name"), left, 52, 0xA0A0A0);
+            this.drawString(this.fontRendererObj, SharedWorldText.string("screen.sharedworld.motd"), left, 86, 0xA0A0A0);
             int previewSize = Math.min(64, this.height - 66 - 148);
             if (previewSize >= 16) {
                 IconRenderer.draw(this.iconTexture, cx - previewSize / 2, 148, previewSize);
             }
         } else if (this.tab == TAB_SETTINGS) {
             if (!this.isOwner()) {
-                this.drawCenteredString(this.fontRenderer, SharedWorldText.string("screen.sharedworld.settings_owner_only"), cx, 48, 0xFFAA00);
+                this.drawCenteredString(this.fontRendererObj, SharedWorldText.string("screen.sharedworld.settings_owner_only"), cx, 48, 0xFFAA00);
             }
         } else if (this.tab == TAB_MEMBERS) {
             this.drawMembers(left);
@@ -718,7 +718,7 @@ public final class EditSharedWorldScreen extends BaseScreen {
             this.drawStorage(cx, left);
         }
         if (!this.banner.isEmpty()) {
-            this.drawCenteredString(this.fontRenderer, SharedWorldText.truncate(this.fontRenderer, this.banner.text(), this.width - 20),
+            this.drawCenteredString(this.fontRendererObj, SharedWorldText.truncate(this.fontRendererObj, this.banner.text(), this.width - 20),
                     cx, this.height - 62, this.banner.color());
         }
     }
@@ -726,7 +726,7 @@ public final class EditSharedWorldScreen extends BaseScreen {
     private void drawMembers(int left) {
         List<WorldMembershipDto> list = this.members();
         if (list.isEmpty()) {
-            this.drawCenteredString(this.fontRenderer, SharedWorldText.string("screen.sharedworld.members_empty"), this.width / 2, LIST_TOP + 10, 0xA0A0A0);
+            this.drawCenteredString(this.fontRendererObj, SharedWorldText.string("screen.sharedworld.members_empty"), this.width / 2, LIST_TOP + 10, 0xA0A0A0);
         }
         for (int i = 0; i < this.visibleRows() && i + this.scroll < list.size(); i++) {
             int index = i + this.scroll;
@@ -737,30 +737,30 @@ public final class EditSharedWorldScreen extends BaseScreen {
             if (this.isSelf(member)) {
                 name = SharedWorldText.string("screen.sharedworld.ret_owner_label", name);
             }
-            this.drawString(this.fontRenderer, SharedWorldText.truncate(this.fontRenderer, name, 150), left + 4, top + 5, 0xFFFFFF);
+            this.drawString(this.fontRendererObj, SharedWorldText.truncate(this.fontRendererObj, name, 150), left + 4, top + 5, 0xFFFFFF);
             String role = EditScreenFormats.formatRole(member.role());
             String commands = SharedWorldText.string(member.canUseCommands()
                     ? "screen.sharedworld.members_commands_allowed" : "screen.sharedworld.members_commands_blocked");
-            this.drawString(this.fontRenderer, SharedWorldText.truncate(this.fontRenderer, role + " | " + commands, 140), left + 156, top + 5, 0x909090);
+            this.drawString(this.fontRendererObj, SharedWorldText.truncate(this.fontRendererObj, role + " | " + commands, 140), left + 156, top + 5, 0x909090);
         }
     }
 
     private void drawBackups(int left) {
         if (this.snapshots.isEmpty()) {
-            this.drawCenteredString(this.fontRenderer, SharedWorldText.string("screen.sharedworld.backups_empty"), this.width / 2, LIST_TOP + 10, 0xA0A0A0);
+            this.drawCenteredString(this.fontRendererObj, SharedWorldText.string("screen.sharedworld.backups_empty"), this.width / 2, LIST_TOP + 10, 0xA0A0A0);
         }
         for (int i = 0; i < this.visibleRows() && i + this.scroll < this.snapshots.size(); i++) {
             int index = i + this.scroll;
             WorldSnapshotSummaryDto snapshot = this.snapshots.get(index);
             int top = LIST_TOP + i * ROW;
             drawRect(left, top, left + 300, top + ROW - 2, index == this.selected ? 0xFF505050 : 0xFF202020);
-            this.drawString(this.fontRenderer, EditScreenFormats.formatTimestamp(snapshot.createdAt()), left + 4, top + 5, 0xFFFFFF);
+            this.drawString(this.fontRendererObj, EditScreenFormats.formatTimestamp(snapshot.createdAt()), left + 4, top + 5, 0xFFFFFF);
             String meta = SharedWorldText.string(snapshot.isLatest() ? "screen.sharedworld.snapshot_meta_latest" : "screen.sharedworld.snapshot_meta",
                     snapshot.fileCount(), EditScreenFormats.formatBytes(snapshot.totalSize()));
-            this.drawString(this.fontRenderer, SharedWorldText.truncate(this.fontRenderer, meta, 170), left + 126, top + 5, 0x909090);
+            this.drawString(this.fontRendererObj, SharedWorldText.truncate(this.fontRendererObj, meta, 170), left + 126, top + 5, 0x909090);
         }
         if (!this.isOwner()) {
-            this.drawCenteredString(this.fontRenderer, SharedWorldText.string("screen.sharedworld.backups_owner_only"), this.width / 2, 48, 0xFFAA00);
+            this.drawCenteredString(this.fontRendererObj, SharedWorldText.string("screen.sharedworld.backups_owner_only"), this.width / 2, 48, 0xFFAA00);
         }
     }
 
@@ -772,8 +772,8 @@ public final class EditSharedWorldScreen extends BaseScreen {
                 {"screen.sharedworld.storage_used_by_world", EditScreenFormats.formatUsedByWorld(this.usage)},
                 {"screen.sharedworld.storage_quota", EditScreenFormats.formatQuota(this.usage)}};
         for (String[] row : rows) {
-            this.drawString(this.fontRenderer, SharedWorldText.string(row[0]), left, y, 0xA0A0A0);
-            this.drawString(this.fontRenderer, SharedWorldText.truncate(this.fontRenderer, row[1], 180), left + 118, y, 0xFFFFFF);
+            this.drawString(this.fontRendererObj, SharedWorldText.string(row[0]), left, y, 0xA0A0A0);
+            this.drawString(this.fontRendererObj, SharedWorldText.truncate(this.fontRendererObj, row[1], 180), left + 118, y, 0xFFFFFF);
             y += 16;
         }
         Double fraction = EditScreenFormats.quotaFraction(this.usage);

@@ -28,7 +28,7 @@ public final class SharedWorldClientLifecycleRouter {
         if (view == null) {
             return false;
         }
-        if (autoAcknowledgeCompletedReleaseAtMenu(releaseCoordinator, client.world != null, client.isIntegratedServerRunning())) {
+        if (autoAcknowledgeCompletedReleaseAtMenu(releaseCoordinator, client.theWorld != null, client.isIntegratedServerRunning())) {
             LOGGER.info("SharedWorld release diagnostics [router]: auto-acknowledged COMPLETE release state at menu.");
             return false;
         }
@@ -37,7 +37,7 @@ public final class SharedWorldClientLifecycleRouter {
                 || currentScreen instanceof SharedWorldErrorScreen
                 || currentScreen instanceof link.sharedworld.screen.ReleaseDriveReconnectScreen;
         if (!shouldForceLifecycleScreen(
-                client.world != null,
+                client.theWorld != null,
                 client.isIntegratedServerRunning(),
                 onLifecycleScreen,
                 link.sharedworld.versioned.ClientCompat.isWorldEntryScreen(currentScreen))) {

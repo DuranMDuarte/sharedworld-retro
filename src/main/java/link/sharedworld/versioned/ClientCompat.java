@@ -223,7 +223,7 @@ public final class ClientCompat {
             }
             java.lang.reflect.Method getManager = findMethod(handler.getClass(), "getNetworkManager", "func_147298_b");
             Object manager = getManager.invoke(handler);
-            java.lang.reflect.Method disable = findMethod(manager.getClass(), "disableAutoRead", "func_150434_a");
+            java.lang.reflect.Method disable = findMethod(manager.getClass(), "disableAutoRead", "func_150721_g");
             disable.invoke(manager);
         } catch (Exception | LinkageError ignored) {
             // best effort

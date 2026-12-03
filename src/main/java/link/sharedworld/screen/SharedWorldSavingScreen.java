@@ -76,7 +76,7 @@ public final class SharedWorldSavingScreen extends BaseScreen {
         String label = view != null && view.progressState() != null
                 ? view.progressState().label().getString()
                 : SharedWorldText.string("screen.sharedworld.progress.saving_world");
-        this.drawCenteredString(this.fontRenderer,
+        this.drawCenteredString(this.fontRendererObj,
                 label.replace("...", "") + dots,
                 this.width / 2, cy - 12, 0xA0A0A0);
     }

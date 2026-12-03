@@ -31,7 +31,12 @@ public final class ServerPublishCompat {
             }
         }
         // A null mode means "keep the world's own game mode" (SharedWorld syncs playerdata).
-        String port = server.shareToLAN(gameMode != null ? gameMode : server.getGameType(), false);
+        // IntegratedServer.getGameType() reads the launch WorldSettings, which can be stale after
+        // ServerSettingsCompat.setDefaultGameMode(); the world info is the live value.
+        WorldSettings.GameType mode = gameMode != null
+                ? gameMode
+                : server.worldServerForDimension(0).getWorldInfo().getGameType();
+        String port = server.shareToLAN(mode, false);
         if (port == null) {
             return false;
         }

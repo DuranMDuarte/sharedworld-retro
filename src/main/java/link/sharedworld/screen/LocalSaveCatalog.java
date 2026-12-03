@@ -20,7 +20,7 @@ final class LocalSaveCatalog {
         // 1.12.2 has no async level-summary API; the saves folder is listed directly, which is also
         // what the modern build falls back to.
         Minecraft minecraft = Minecraft.getMinecraft();
-        Path savesRoot = minecraft.gameDir.toPath().resolve("saves");
+        Path savesRoot = minecraft.mcDataDir.toPath().resolve("saves");
         if (!Files.isDirectory(savesRoot)) {
             return J8.listOf();
         }
