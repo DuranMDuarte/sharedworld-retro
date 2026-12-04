@@ -40,6 +40,49 @@ final class IconRenderer {
         if (existing != null) {
             return existing;
         }
+        BufferedImage image = bundledPlaceholder();
+        if (image == null) {
+            image = generatedPlaceholder();
+        }
+        DynamicTexture texture = new DynamicTexture(image);
+        ResourceLocation location = Minecraft.getMinecraft().getTextureManager()
+                .getDynamicTextureLocation("sharedworld_icon_missing", texture);
+        PLACEHOLDER.compareAndSet(null, location);
+        return PLACEHOLDER.get();
+    }
+
+    /**
+     * Same picture as 1.12.2 ({@code textures/misc/unknown_server.png}). That file is not in 1.7.10, so it is
+     * read from the mod's own resources when a copy is bundled at
+     * {@code assets/sharedworld/textures/gui/unknown_server.png}.
+     */
+    private static BufferedImage bundledPlaceholder() {
+        try (java.io.InputStream in = IconRenderer.class.getResourceAsStream(
+                "/assets/sharedworld/textures/gui/unknown_server.png")) {
+            if (in == null) {
+                return null;
+            }
+            BufferedImage image = javax.imageio.ImageIO.read(in);
+            if (image == null) {
+                return null;
+            }
+            if (image.getWidth() == 64 && image.getHeight() == 64) {
+                return image;
+            }
+            BufferedImage scaled = new BufferedImage(64, 64, BufferedImage.TYPE_INT_ARGB);
+            Graphics2D g = scaled.createGraphics();
+            try {
+                g.drawImage(image, 0, 0, 64, 64, null);
+            } finally {
+                g.dispose();
+            }
+            return scaled;
+        } catch (java.io.IOException | RuntimeException exception) {
+            return null;
+        }
+    }
+
+    private static BufferedImage generatedPlaceholder() {
         BufferedImage image = new BufferedImage(64, 64, BufferedImage.TYPE_INT_ARGB);
         Graphics2D graphics = image.createGraphics();
         try {
@@ -60,10 +103,6 @@ final class IconRenderer {
         } finally {
             graphics.dispose();
         }
-        DynamicTexture texture = new DynamicTexture(image);
-        ResourceLocation location = Minecraft.getMinecraft().getTextureManager()
-                .getDynamicTextureLocation("sharedworld_icon_missing", texture);
-        PLACEHOLDER.compareAndSet(null, location);
-        return PLACEHOLDER.get();
+        return image;
     }
 }
