@@ -8,6 +8,7 @@
     "url": "https://github.com/pmarinroig/sharedworld",
     "authorList": ["pmarinroig (original mod)", "DuranMDuarte (retro port)", "Claude (Anthropic, code assistance)"],
     "credits": "Original SharedWorld by pmarinroig; port by DuranMDuarte with Claude (Anthropic); tunnel by e4all (Synquox).",
+    "logoFile": "logo.png",
     "dependencies": ["e4all_legacy"]
   }
 ]
