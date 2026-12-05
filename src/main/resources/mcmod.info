@@ -10,7 +10,7 @@
     "updateUrl": "https://github.com/DuranMDuarte/sharedworld-retro",
     "authorList": ["pmarinroig (original mod)", "DuranMDuarte (retro port)", "Claude (Anthropic, code assistance)"],
     "credits": "Unofficial backport by DuranMDuarte; original SharedWorld by pmarinroig; tunnel by e4mc-retro. The original author does not support this port.",
-    "logoFile": "",
+    "logoFile": "logo.png",
     "screenshots": [],
     "parent": "",
     "requiredMods": [],
