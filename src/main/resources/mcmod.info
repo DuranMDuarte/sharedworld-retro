@@ -3,7 +3,13 @@
   "modList": [{
     "modid": "${modId}",
     "name": "${modName}",
-    "description": "Unofficial backport of SharedWorld to Forge 1.7.10. Share a singleplayer world with your friends. The world is synced to the cloud (Google Drive or S3), any member can host it, the host role is handed off automatically when the host leaves, and backups are kept. Adds a SharedWorld button to the multiplayer screen with world icons, an edit screen, a storage options screen and e4mc tunnelling for joining without port forwarding.\n\nThis is an unofficial backport, not supported by the original author. Report issues at https://github.com/DuranMDuarte/sharedworld-retro. It talks to the SharedWorld backend (api.sharedworld.net) as-is; the backend may change in ways that break this older client.\n\nCredits: original SharedWorld mod by pmarinroig (Fabric 1.20.1). Retro port to Forge 1.7.10 by DuranMDuarte, with code assistance from Claude (Anthropic). Tunnel: e4mc-retro.",
+    "description": "SharedWorld Mod backported to 1.12.2 and 1.7.10.
+
+Share a singleplayer world with your friends. The world is synced to the cloud (Google Drive or S3), any member can host it, the host role is handed off automatically when the host leaves, and backups are kept. Adds a SharedWorld button to the multiplayer screen with world icons, an edit screen, a storage options screen and e4mc tunnelling for joining without port forwarding.
+
+This is an unofficial backport, not supported by the original author. Source and issues: https://github.com/DuranMDuarte/sharedworld-retro
+
+Credits: original SharedWorld mod by pmarinroig (Fabric 1.20.1). Retro port by DuranMDuarte, with code assistance from Claude (Anthropic). Tunnel: e4mc-retro.",
     "version": "${modVersion}",
     "mcversion": "${minecraftVersion}",
     "url": "https://github.com/DuranMDuarte/sharedworld-retro",
