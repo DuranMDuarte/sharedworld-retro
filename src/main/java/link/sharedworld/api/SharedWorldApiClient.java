@@ -1075,7 +1075,11 @@ public final class SharedWorldApiClient {
             }
             // The backend gates protocol features (S3, sync formats) on this header; the mod uses
             // upstream's version numbering, with the port marked as build metadata.
-            cachedModVersion = version + "+retro-1.12.2";
+            // "0.5.5a" is reported as "0.5.5+retro-a-1.12.2" so the backend still sees a plain upstream version.
+            java.util.regex.Matcher m = java.util.regex.Pattern.compile("^(\\d+(?:\\.\\d+)*)([a-z]*)$").matcher(version);
+            cachedModVersion = m.matches()
+                    ? m.group(1) + "+retro-" + (m.group(2).isEmpty() ? "" : m.group(2) + "-") + "1.12.2"
+                    : version + "+retro-1.12.2";
             version = cachedModVersion;
         }
         return version;

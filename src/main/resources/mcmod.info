@@ -9,7 +9,7 @@ Share a singleplayer world with your friends. The world is synced to the cloud (
 Source and issues: https://github.com/DuranMDuarte/sharedworld-retro
 
 Credits: original SharedWorld mod by pmarinroig (Fabric 1.20.1). Retro port by DuranMDuarte, with code assistance from Claude (Anthropic). Tunnel: e4all.",
-    "version": "0.5.5",
+    "version": "0.5.5a",
     "mcversion": "${mcversion}",
     "url": "https://github.com/DuranMDuarte/sharedworld-retro",
     "authorList": ["pmarinroig (original mod)", "DuranMDuarte (retro port)", "Claude (Anthropic, code assistance)"],
