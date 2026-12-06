@@ -80,6 +80,19 @@ public final class SharedWorldForgeEvents {
         }
     }
 
+    /**
+     * Like the original mod: when the player last used the SharedWorld view, the main menu's
+     * Multiplayer button goes straight to the Shared Worlds screen instead of the vanilla list.
+     */
+    @SubscribeEvent
+    public void onOpenMultiplayer(GuiOpenEvent event) {
+        if (event.getGui() instanceof GuiMultiplayer
+                && Minecraft.getMinecraft().currentScreen instanceof GuiMainMenu
+                && SharedWorldClientConfigStore.shared().shouldOpenSharedWorldByDefault()) {
+            event.setGui(new link.sharedworld.screen.SharedWorldScreen(event.getGui()));
+        }
+    }
+
     /** Replaces DisconnectedScreenMixin: reroute a guest's unexpected disconnect into SharedWorld recovery. */
     @SubscribeEvent
     public void onGuiOpen(GuiOpenEvent event) {

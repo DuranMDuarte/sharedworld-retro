@@ -451,7 +451,7 @@ public final class SharedWorldScreen extends BaseScreen {
                 drawRect(left + 1, top + 1, left + 299, top + ROW_HEIGHT - 3, 0xFF000000);
             }
             IconRenderer.draw(this.iconTextures.get(world.id()), left + 2, top + 1, 32);
-            if (isSelected || hovered) {
+            if (hovered) {
                 this.drawIconArrows(left + 2, top + 1, mouseX, mouseY, i + this.scroll);
             }
             this.drawString(this.fontRenderer, SharedWorldText.truncate(this.fontRenderer, SharedWorldText.displayWorldName(world), 250), left + 40, top + 4, 0xFFFFFF);
