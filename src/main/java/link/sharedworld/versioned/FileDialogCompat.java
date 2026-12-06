@@ -14,7 +14,7 @@ public final class FileDialogCompat {
     private FileDialogCompat() {
     }
 
-    public static void openPngFile(String title, Consumer<String> onPicked) {
+    public static void openImageFile(String title, Consumer<String> onPicked) {
         open(title, null, false, onPicked);
     }
 
@@ -40,7 +40,7 @@ public final class FileDialogCompat {
                             if (folder) {
                                 chooser.setFileSelectionMode(JFileChooser.DIRECTORIES_ONLY);
                             } else {
-                                chooser.setFileFilter(new FileNameExtensionFilter("PNG", "png"));
+                                chooser.setFileFilter(new FileNameExtensionFilter("Images (png, jpg, gif, bmp)", "png", "jpg", "jpeg", "gif", "bmp"));
                             }
                             if (chooser.showOpenDialog(null) == JFileChooser.APPROVE_OPTION) {
                                 holder[0] = chooser.getSelectedFile().getAbsolutePath();
