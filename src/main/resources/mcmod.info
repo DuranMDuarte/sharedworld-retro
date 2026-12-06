@@ -2,13 +2,7 @@
   {
     "modid": "sharedworld",
     "name": "SharedWorld Retro",
-    "description": "SharedWorld Mod backported to 1.12.2 and 1.7.10.
-
-Share a singleplayer world with your friends. The world is synced to the cloud (Google Drive or S3), any member can host it, the host role is handed off automatically when the host leaves, and backups are kept. Adds a SharedWorld button to the multiplayer screen with world icons, an edit screen, a storage options screen and e4all tunnelling for joining without port forwarding.
-
-Source and issues: https://github.com/DuranMDuarte/sharedworld-retro
-
-Credits: original SharedWorld mod by pmarinroig (Fabric 1.20.1). Retro port by DuranMDuarte, with code assistance from Claude (Anthropic). Tunnel: e4all.",
+    "description": "SharedWorld Mod backported to 1.12.2 and 1.7.10."
     "version": "0.5.5a",
     "mcversion": "${mcversion}",
     "url": "https://github.com/DuranMDuarte/sharedworld-retro",
