@@ -33,7 +33,6 @@ public final class SharedWorldOptionsScreen extends BaseScreen {
     private boolean s3UnlinkArmed;
     private String joinAddress;
     private GuiTextField joinField;
-    private GuiTextField apiField;
     private GuiButton driveConnect;
     private GuiButton driveDisconnect;
     private GuiButton s3Connect;
@@ -111,13 +110,6 @@ public final class SharedWorldOptionsScreen extends BaseScreen {
             @Override
             public void run() {
                 saveJoinAddress();
-            }
-        });
-        this.apiField = this.addField(left, 162, 220, 300, SharedWorldClientConfigStore.shared().customBackendBaseUrl());
-        this.addButton(left + 228, 162, 72, SharedWorldText.string("screen.sharedworld.ret_save"), new Runnable() {
-            @Override
-            public void run() {
-                saveApiLink();
             }
         });
         this.addCentered(this.height - 28, SharedWorldText.string("screen.sharedworld.back"), new Runnable() {
@@ -291,20 +283,6 @@ public final class SharedWorldOptionsScreen extends BaseScreen {
         this.banner.set(SharedWorldStatusBanner.Kind.SUCCESS, Component.translatable("screen.sharedworld.settings_saved"));
     }
 
-    private boolean apiValid() {
-        return SharedWorldClientConfigStore.isValidBackendBaseUrl(this.apiField.getText());
-    }
-
-    private void saveApiLink() {
-        if (!this.apiValid()) {
-            return;
-        }
-        String value = this.apiField.getText().trim();
-        SharedWorldClientConfigStore.shared().setConfiguredBackendBaseUrl(value.isEmpty() ? null : value);
-        this.banner.set(SharedWorldStatusBanner.Kind.SUCCESS, Component.literal(
-                SharedWorldText.string("screen.sharedworld.ret_api_saved")));
-    }
-
     @Override
     public void updateScreen() {
         this.tickFields();
@@ -335,16 +313,10 @@ public final class SharedWorldOptionsScreen extends BaseScreen {
         this.drawString(this.fontRenderer, SharedWorldText.truncate(this.fontRenderer, statusLine(this.drive, false), 300), left, 44, 0xB0B0B0);
         this.drawString(this.fontRenderer, SharedWorldText.truncate(this.fontRenderer, statusLine(this.s3, true), 300), left, 80, 0xB0B0B0);
         this.drawString(this.fontRenderer, SharedWorldText.string("screen.sharedworld.custom_join_address"), left, 116, 0xA0A0A0);
-        this.drawString(this.fontRenderer, SharedWorldText.string("screen.sharedworld.ret_api_label"), left, 152, 0xA0A0A0);
-        int y = 188;
+        int y = 152;
         if (!this.joinValid()) {
             this.drawString(this.fontRenderer, SharedWorldText.truncate(this.fontRenderer,
                     SharedWorldText.string("screen.sharedworld.custom_join_address_invalid"), 300), left, y, 0xFF5555);
-            y += 12;
-        }
-        if (!this.apiValid()) {
-            this.drawString(this.fontRenderer, SharedWorldText.truncate(this.fontRenderer,
-                    SharedWorldText.string("screen.sharedworld.ret_api_invalid"), 300), left, y, 0xFF5555);
             y += 12;
         }
         if (y + 20 < this.height - 50) {

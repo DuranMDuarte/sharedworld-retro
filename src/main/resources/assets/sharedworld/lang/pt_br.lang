@@ -52,6 +52,3 @@ screen.sharedworld.ret_e4all_missing=Modo offline do e4all (e4all não encontrad
 screen.sharedworld.ret_e4all_offline_enabled=e4all: modo offline ativado.
 screen.sharedworld.ret_e4all_offline_disabled=e4all: modo offline desativado.
 screen.sharedworld.ret_e4all_offline_failed=Não foi possível alterar o e4all. Use /e4all offline no jogo.
-screen.sharedworld.ret_api_label=Link da API (vazio = padrão; reinicie para aplicar)
-screen.sharedworld.ret_api_invalid=Link inválido. Use http:// ou https://
-screen.sharedworld.ret_api_saved=Link da API salvo. Reinicie o jogo para aplicar.
