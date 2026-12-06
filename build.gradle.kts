@@ -4,6 +4,6 @@ plugins {
 }
 
 // Backport version reported in mcmod.info/Tags/snapshots and in the x-sharedworld-version header.
-// Same numbering as upstream SharedWorld; the header appends "+retro-1.7.10".
-version = "0.5.5"
-ext["modVersion"] = "0.5.5"
+// Upstream SharedWorld version plus a letter for port updates (0.5.5a, 0.5.5b...).
+version = "0.5.5a"
+ext["modVersion"] = "0.5.5a"
