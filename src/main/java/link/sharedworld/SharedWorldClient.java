@@ -26,6 +26,8 @@ import java.util.concurrent.ThreadFactory;
  */
 public final class SharedWorldClient {
     public static final String MOD_ID = "sharedworld";
+    /** Mod version; same numbering as upstream SharedWorld. Keep in sync with build.gradle. */
+    public static final String MOD_VERSION = "0.5.5";
     public static final Logger LOGGER = LogManager.getLogger(MOD_ID);
     private static final ExecutorService IO_EXECUTOR = Executors.newFixedThreadPool(4, new SharedWorldThreadFactory());
     private static final SharedWorldListState LIST_STATE = new SharedWorldListState();

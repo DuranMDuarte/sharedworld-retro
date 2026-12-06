@@ -16,7 +16,7 @@ import net.minecraftforge.fml.relauncher.Side;
 @Mod(
         modid = SharedWorldClient.MOD_ID,
         name = "SharedWorld Retro",
-        version = "${version}",
+        version = SharedWorldClient.MOD_VERSION,
         clientSideOnly = true,
         acceptedMinecraftVersions = "[1.12.2]",
         dependencies = "after:e4all_legacy"
