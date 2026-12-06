@@ -446,7 +446,7 @@ public final class SharedWorldScreen extends BaseScreen {
             int top = LIST_TOP + i * ROW_HEIGHT;
             boolean isSelected = world.id().equals(this.selectedId);
             boolean hovered = mouseX >= left && mouseX <= left + 300 && mouseY >= top && mouseY < top + ROW_HEIGHT - 2;
-            if (isSelected) {
+            if (hovered) {
                 drawRect(left, top, left + 300, top + ROW_HEIGHT - 2, 0xFFFFFFFF);
                 drawRect(left + 1, top + 1, left + 299, top + ROW_HEIGHT - 3, 0xFF000000);
             }
