@@ -82,6 +82,15 @@ final class SharedWorldCreateFlow {
         String customIconBase64 = request.selectedIcon() == null
                 ? null
                 : this.iconEncoder.encodePngBase64(request.selectedIcon().path());
+        if (customIconBase64 == null && !request.clearCustomIcon() && request.save().iconPath() != null) {
+            // Like a custom icon: the singleplayer world's own icon.png becomes the shared world's
+            // icon, so removing a custom icon later no longer falls back to the local save's icon.
+            try {
+                customIconBase64 = this.iconEncoder.encodePngBase64(request.save().iconPath());
+            } catch (Exception ignored) {
+                customIconBase64 = null; // an unusable icon.png must never block world creation
+            }
+        }
         CreateWorldResultDto result = this.backend.createWorld(
                 request.name(),
                 request.motd(),
