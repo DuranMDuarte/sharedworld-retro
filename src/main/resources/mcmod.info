@@ -7,8 +7,8 @@
     "mcversion": "${mcversion}",
     "url": "https://github.com/DuranMDuarte/sharedworld-retro",
     "authorList": ["pmarinroig (original mod)", "DuranMDuarte (retro port)", "Claude (Anthropic, code assistance)"],
-    "credits": "Original SharedWorld by pmarinroig; port by DuranMDuarte with Claude (Anthropic); tunnel by e4all (Synquox).",
+    "credits": "Original SharedWorld by pmarinroig; port by DuranMDuarte with Claude (Anthropic); tunnel by e4mc-retro (xhyrom) or e4all (Synquox).",
     "logoFile": "logo.png",
-    "dependencies": ["e4all_legacy"]
+    "dependencies": ["e4all_legacy", "e4mc_retro_minecraft"]
   }
 ]

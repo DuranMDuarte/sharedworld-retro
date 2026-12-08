@@ -18,7 +18,7 @@ SharedWorld Retro targets the following Minecraft versions:
 To use it, install:
 
 - SharedWorld Retro
-- [e4all (legacy 1.12.2 build)](https://github.com/Synquox/e4all)
+- [e4mc-retro](https://github.com/xhyrom/e4mc-retro) or [e4all (legacy 1.12.2 build)](https://github.com/Synquox/e4all) — either one works as the tunnel (the e4all-only extra: offline-mode toggle)
 
 ## Usage
 
