@@ -17,6 +17,9 @@ import java.util.function.Supplier;
 /** The SharedWorld hub: the player's worlds with Play / Invite / Create / Redeem / Delete. */
 public final class SharedWorldScreen extends BaseScreen {
     private static final int ROW_HEIGHT = 46;
+    /** Icon fills the inside of the selection border (row height minus the 2px border). */
+    private static final int ICON_SIZE = 42;
+    private static final int TEXT_OFFSET = 50;
     private static final int LIST_TOP = 36;
     private static final net.minecraft.util.ResourceLocation ICON_OVERLAY = new net.minecraft.util.ResourceLocation("textures/gui/server_selection.png");
     private static final int REFRESH_TICKS = 20 * 15;
@@ -399,20 +402,21 @@ public final class SharedWorldScreen extends BaseScreen {
             return;
         }
         WorldSummaryDto world = this.worlds.get(row);
-        // Arrow overlay on the icon (same hit areas as the vanilla server list).
-        int relX = mouseX - (left + 2);
+        // Arrow overlay on the icon (same layout as the vanilla server list, scaled to the icon).
+        int relX = mouseX - (left + 1);
         int relY = mouseY - (LIST_TOP + visibleRow * ROW_HEIGHT + 1);
-        if (relX >= 0 && relX <= 32 && relY >= 0 && relY <= 32) {
-            if (relX < 32 && relX > 16) {
+        int half = ICON_SIZE / 2;
+        if (relX >= 0 && relX <= ICON_SIZE && relY >= 0 && relY <= ICON_SIZE) {
+            if (relX < ICON_SIZE && relX > half) {
                 this.select(world);
                 SharedWorldClient.sessionCoordinator().beginJoin(this, world);
                 return;
             }
-            if (relX < 16 && relY < 16 && row > 0) {
+            if (relX < half && relY < half && row > 0) {
                 this.moveWorld(world, -1);
                 return;
             }
-            if (relX < 16 && relY > 16 && row < this.worlds.size() - 1) {
+            if (relX < half && relY > half && row < this.worlds.size() - 1) {
                 this.moveWorld(world, 1);
                 return;
             }
@@ -446,20 +450,20 @@ public final class SharedWorldScreen extends BaseScreen {
             int top = LIST_TOP + i * ROW_HEIGHT;
             boolean isSelected = world.id().equals(this.selectedId);
             boolean hovered = mouseX >= left && mouseX <= left + 300 && mouseY >= top && mouseY < top + ROW_HEIGHT - 2;
-            if (hovered) {
+            if (isSelected || hovered) {
                 drawRect(left, top, left + 300, top + ROW_HEIGHT - 2, 0xFFFFFFFF);
                 drawRect(left + 1, top + 1, left + 299, top + ROW_HEIGHT - 3, 0xFF000000);
             }
-            IconRenderer.draw(this.iconTextures.get(world.id()), left + 2, top + 1, 32);
+            IconRenderer.draw(this.iconTextures.get(world.id()), left + 1, top + 1, ICON_SIZE);
             if (hovered) {
-                this.drawIconArrows(left + 2, top + 1, mouseX, mouseY, i + this.scroll);
+                this.drawIconArrows(left + 1, top + 1, mouseX, mouseY, i + this.scroll);
             }
-            this.drawString(this.fontRenderer, SharedWorldText.truncate(this.fontRenderer, SharedWorldText.displayWorldName(world), 250), left + 40, top + 4, 0xFFFFFF);
+            this.drawString(this.fontRenderer, SharedWorldText.truncate(this.fontRenderer, SharedWorldText.displayWorldName(world), 244), left + TEXT_OFFSET, top + 4, 0xFFFFFF);
             String status = world.activeHostPlayerName() != null
                     ? SharedWorldText.string("screen.sharedworld.status_hosted_by", world.activeHostPlayerName()) + " (" + world.onlinePlayerCount() + ")"
                     : SharedWorldText.string("screen.sharedworld.row_offline") + " | " + lastHosted(world);
-            this.drawString(this.fontRenderer, SharedWorldText.truncate(this.fontRenderer, SharedWorldText.displayMotd(world, isOwner(world)), 250), left + 40, top + 16, 0xB0B0B0);
-            this.drawString(this.fontRenderer, SharedWorldText.truncate(this.fontRenderer, status, 250), left + 40, top + 29, 0x909090);
+            this.drawString(this.fontRenderer, SharedWorldText.truncate(this.fontRenderer, SharedWorldText.displayMotd(world, isOwner(world)), 244), left + TEXT_OFFSET, top + 16, 0xB0B0B0);
+            this.drawString(this.fontRenderer, SharedWorldText.truncate(this.fontRenderer, status, 244), left + TEXT_OFFSET, top + 29, 0x909090);
         }
         if (this.worlds.size() > rows) {
             int trackTop = LIST_TOP;
@@ -478,22 +482,23 @@ public final class SharedWorldScreen extends BaseScreen {
 
     /** Vanilla server-list overlay on the icon: join arrow (right) and move up / down (left). */
     private void drawIconArrows(int x, int y, int mouseX, int mouseY, int index) {
-        drawRect(x, y, x + 32, y + 32, 0xA0909090);
+        drawRect(x, y, x + ICON_SIZE, y + ICON_SIZE, 0xA0909090);
         net.minecraft.client.Minecraft.getMinecraft().getTextureManager().bindTexture(ICON_OVERLAY);
         net.minecraft.client.renderer.GlStateManager.enableBlend();
         net.minecraft.client.renderer.GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
         int relX = mouseX - x;
         int relY = mouseY - y;
-        boolean inside = relX >= 0 && relX <= 32 && relY >= 0 && relY <= 32;
+        int half = ICON_SIZE / 2;
+        boolean inside = relX >= 0 && relX <= ICON_SIZE && relY >= 0 && relY <= ICON_SIZE;
         net.minecraft.client.gui.Gui.drawScaledCustomSizeModalRect(x, y,
-                0.0F, inside && relX < 32 && relX > 16 ? 32.0F : 0.0F, 32, 32, 32, 32, 256.0F, 256.0F);
+                0.0F, inside && relX < ICON_SIZE && relX > half ? 32.0F : 0.0F, 32, 32, ICON_SIZE, ICON_SIZE, 256.0F, 256.0F);
         if (index > 0) {
             net.minecraft.client.gui.Gui.drawScaledCustomSizeModalRect(x, y,
-                    96.0F, inside && relX < 16 && relY < 16 ? 32.0F : 0.0F, 32, 32, 32, 32, 256.0F, 256.0F);
+                    96.0F, inside && relX < half && relY < half ? 32.0F : 0.0F, 32, 32, ICON_SIZE, ICON_SIZE, 256.0F, 256.0F);
         }
         if (index < this.worlds.size() - 1) {
             net.minecraft.client.gui.Gui.drawScaledCustomSizeModalRect(x, y,
-                    64.0F, inside && relX < 16 && relY > 16 ? 32.0F : 0.0F, 32, 32, 32, 32, 256.0F, 256.0F);
+                    64.0F, inside && relX < half && relY > half ? 32.0F : 0.0F, 32, 32, ICON_SIZE, ICON_SIZE, 256.0F, 256.0F);
         }
         net.minecraft.client.renderer.GlStateManager.disableBlend();
     }
