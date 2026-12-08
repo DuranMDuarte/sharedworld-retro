@@ -41,6 +41,8 @@ public final class SharedWorldScreen extends BaseScreen {
     private final java.util.Map<String, Long> iconKeys = new java.util.HashMap<String, Long>();
     /** Last logged icon source per world, so the log shows the state once instead of every tick. */
     private final java.util.Map<String, String> loggedIconStates = new java.util.HashMap<String, String>();
+    /** When the last list request started; used to reload when the screen is shown again. */
+    private long lastRefreshMillis;
     private final link.sharedworld.sync.ManagedWorldStore worldStore = new link.sharedworld.sync.ManagedWorldStore();
 
     public SharedWorldScreen(GuiScreen parent) {
@@ -158,6 +160,12 @@ public final class SharedWorldScreen extends BaseScreen {
             }
         });
         this.updateButtons();
+        // Coming back from Edit, Create, Settings, etc. re-runs build() on this same instance:
+        // reload the list so it is always fresh when the menu is shown (the short guard keeps a
+        // window resize from triggering extra requests).
+        if (System.currentTimeMillis() - this.lastRefreshMillis > 2000L) {
+            this.refreshWorlds();
+        }
     }
 
     /** The vanilla multiplayer screen this hub was opened from. */
@@ -257,6 +265,7 @@ public final class SharedWorldScreen extends BaseScreen {
         }
         this.loading = true;
         this.ticksSinceRefresh = 0;
+        this.lastRefreshMillis = System.currentTimeMillis();
         Async.run(new Supplier<List<WorldSummaryDto>>() {
             @Override
             public List<WorldSummaryDto> get() {
