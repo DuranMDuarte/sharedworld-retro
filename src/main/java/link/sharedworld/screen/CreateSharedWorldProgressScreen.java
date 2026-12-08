@@ -173,7 +173,7 @@ public final class CreateSharedWorldProgressScreen extends BaseScreen {
                         return;
                     }
                     Throwable cause = error.getCause() == null ? error : error.getCause();
-                    SharedWorldClient.LOGGER.warn("SharedWorld world create failed", cause);
+                    SharedWorldClient.LOGGER.warn("SharedWorld Retro world create failed", cause);
                     goTo(CreateSharedWorldScreen.restored(parent, request, link.sharedworld.api.SharedWorldApiClient.friendlyErrorMessage(cause)));
                     return;
                 }

@@ -35,7 +35,7 @@ import java.util.concurrent.TimeUnit;
  * executor.
  */
 public final class SharedWorldPushChannel {
-    private static final Logger LOGGER = LogManager.getLogger("sharedworld");
+    private static final Logger LOGGER = LogManager.getLogger("sharedworld-retro");
 
     /** Wire vocabulary mirrored from shared/src/realtime.ts; keep in sync. */
     public static final int PROTOCOL_VERSION = 1;
@@ -258,7 +258,7 @@ public final class SharedWorldPushChannel {
             });
         } catch (Exception error) {
             failedAttempts++;
-            LOGGER.debug("SharedWorld realtime connect failed (attempt {}): {}", failedAttempts, error.toString());
+            LOGGER.debug("SharedWorld Retro realtime connect failed (attempt {}): {}", failedAttempts, error.toString());
             scheduleReconnect();
             return;
         }
@@ -268,7 +268,7 @@ public final class SharedWorldPushChannel {
         lastInboundAtNanos = nanoClock.getAsLong();
         keepaliveTask = scheduler.scheduleAtFixedRate(
                 this::sendKeepalive, keepaliveIntervalMs, keepaliveIntervalMs, TimeUnit.MILLISECONDS);
-        LOGGER.info("SharedWorld realtime channel connected");
+        LOGGER.info("SharedWorld Retro realtime channel connected");
         mainThread.execute(() -> listener.onConnectionChanged(true));
     }
 
@@ -286,7 +286,7 @@ public final class SharedWorldPushChannel {
         try {
             frame = gson.fromJson(text, RealtimeFrameDto.class);
         } catch (RuntimeException error) {
-            LOGGER.debug("SharedWorld realtime frame ignored: {}", error.toString());
+            LOGGER.debug("SharedWorld Retro realtime frame ignored: {}", error.toString());
             return;
         }
         if (frame == null || frame.type() == null) {
@@ -308,7 +308,7 @@ public final class SharedWorldPushChannel {
     private void sendKeepalive() {
         long silenceMs = (nanoClock.getAsLong() - lastInboundAtNanos) / 1_000_000L;
         if (silenceMs > ACK_DEADLINE_MS) {
-            LOGGER.info("SharedWorld realtime channel half-open ({}ms without inbound traffic); reconnecting", silenceMs);
+            LOGGER.info("SharedWorld Retro realtime channel half-open ({}ms without inbound traffic); reconnecting", silenceMs);
             dropTransport(true);
             return;
         }
@@ -323,7 +323,7 @@ public final class SharedWorldPushChannel {
         try {
             current.sendText(text);
         } catch (RuntimeException error) {
-            LOGGER.debug("SharedWorld realtime send failed: {}", error.toString());
+            LOGGER.debug("SharedWorld Retro realtime send failed: {}", error.toString());
             dropTransport(true);
         }
     }
@@ -347,7 +347,7 @@ public final class SharedWorldPushChannel {
         boolean wasConnected = connected;
         connected = false;
         if (wasConnected) {
-            LOGGER.info("SharedWorld realtime channel disconnected");
+            LOGGER.info("SharedWorld Retro realtime channel disconnected");
             mainThread.execute(() -> listener.onConnectionChanged(false));
         }
         if (reconnect && started) {

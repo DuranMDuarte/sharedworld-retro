@@ -112,7 +112,7 @@ public final class SharedWorldClientConfigStore {
             JsonElement parsed = new JsonParser().parse(reader);
             return sanitizeConfig(parseConfig(parsed));
         } catch (IOException | RuntimeException exception) {
-            SharedWorldClient.LOGGER.warn("Failed to load SharedWorld client config", exception);
+            SharedWorldClient.LOGGER.warn("Failed to load SharedWorld Retro client config", exception);
             return new ClientConfig();
         }
     }
@@ -126,7 +126,7 @@ public final class SharedWorldClientConfigStore {
                 GSON.toJson(this.state, writer);
             }
         } catch (IOException exception) {
-            SharedWorldClient.LOGGER.warn("Failed to save SharedWorld client config", exception);
+            SharedWorldClient.LOGGER.warn("Failed to save SharedWorld Retro client config", exception);
         }
     }
 

@@ -168,7 +168,7 @@ public final class SharedWorldGuestRuntimeWatcher implements link.sharedworld.re
             return;
         }
         LOGGER.info(
-                "SharedWorld guest runtime watch observed host departure for {} (outcome={}, runtimePhase={}, runtimeEpoch={}, joinedEpoch={})",
+                "SharedWorld Retro guest runtime watch observed host departure for {} (outcome={}, runtimePhase={}, runtimeEpoch={}, joinedEpoch={})",
                 session.worldId(),
                 outcome,
                 status == null ? null : status.phase(),
@@ -180,7 +180,7 @@ public final class SharedWorldGuestRuntimeWatcher implements link.sharedworld.re
         // fire again on a later poll instead of going silent forever.
         this.departed = this.departureHandler.onHostDeparture(session, outcome);
         if (!this.departed) {
-            LOGGER.info("SharedWorld host-departure rejoin was not accepted; the watcher will retry on a later observation.");
+            LOGGER.info("SharedWorld Retro host-departure rejoin was not accepted; the watcher will retry on a later observation.");
         }
     }
 

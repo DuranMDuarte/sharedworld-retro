@@ -12,7 +12,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
  * connected; push accelerates polling, it never replaces its correctness.
  */
 public final class RealtimeEvents {
-    private static final org.apache.logging.log4j.Logger LOGGER = org.apache.logging.log4j.LogManager.getLogger("sharedworld");
+    private static final org.apache.logging.log4j.Logger LOGGER = org.apache.logging.log4j.LogManager.getLogger("sharedworld-retro");
 
     public interface Subscriber {
         default void onRealtimeEvent(RealtimeEventDto event) {
@@ -54,7 +54,7 @@ public final class RealtimeEvents {
                 subscriber.onRealtimeEvent(event);
             } catch (RuntimeException error) {
                 // One consumer's bug must not starve the others.
-                LOGGER.warn("SharedWorld realtime subscriber failed on event {}", event.kind(), error);
+                LOGGER.warn("SharedWorld Retro realtime subscriber failed on event {}", event.kind(), error);
             }
         }
     }
@@ -62,12 +62,12 @@ public final class RealtimeEvents {
     /** Called on the main thread by the channel listener. */
     public void dispatchConnectionChanged(boolean nowConnected) {
         this.connected = nowConnected;
-        LOGGER.debug("SharedWorld realtime connection change dispatch: connected={}, subscribers={}", nowConnected, subscribers.size());
+        LOGGER.debug("SharedWorld Retro realtime connection change dispatch: connected={}, subscribers={}", nowConnected, subscribers.size());
         for (Subscriber subscriber : subscribers) {
             try {
                 subscriber.onRealtimeConnectionChanged(nowConnected);
             } catch (RuntimeException error) {
-                LOGGER.warn("SharedWorld realtime subscriber failed on connection change", error);
+                LOGGER.warn("SharedWorld Retro realtime subscriber failed on connection change", error);
             }
         }
     }

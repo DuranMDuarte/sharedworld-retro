@@ -12,7 +12,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 
 public final class SharedWorldHostRecoveryStore implements SharedWorldHostingManager.HostRecoveryPersistence {
-    private static final Logger LOGGER = LogManager.getLogger("sharedworld-host-recovery");
+    private static final Logger LOGGER = LogManager.getLogger("sharedworld-retro-host-recovery");
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
     private final Path file;
 
@@ -32,13 +32,13 @@ public final class SharedWorldHostRecoveryStore implements SharedWorldHostingMan
         try (Reader reader = Files.newBufferedReader(this.file)) {
             SharedWorldHostingManager.HostRecoveryRecord record = GSON.fromJson(reader, SharedWorldHostingManager.HostRecoveryRecord.class);
             if (!isValid(record)) {
-                LOGGER.warn("SharedWorld host recovery marker was unreadable or invalid; clearing {}", this.file);
+                LOGGER.warn("SharedWorld Retro host recovery marker was unreadable or invalid; clearing {}", this.file);
                 clear();
                 return null;
             }
             return record;
         } catch (IOException | RuntimeException exception) {
-            LOGGER.warn("SharedWorld failed to load host recovery marker {}; clearing corrupted marker", this.file, exception);
+            LOGGER.warn("SharedWorld Retro failed to load host recovery marker {}; clearing corrupted marker", this.file, exception);
             clear();
             return null;
         }

@@ -14,7 +14,7 @@ import org.apache.logging.log4j.Logger;
 import org.apache.logging.log4j.LogManager;
 
 public final class SharedWorldClientLifecycleRouter {
-    private static final Logger LOGGER = LogManager.getLogger("sharedworld-release");
+    private static final Logger LOGGER = LogManager.getLogger("sharedworld-retro-release");
 
     private SharedWorldClientLifecycleRouter() {
     }
@@ -29,7 +29,7 @@ public final class SharedWorldClientLifecycleRouter {
             return false;
         }
         if (autoAcknowledgeCompletedReleaseAtMenu(releaseCoordinator, client.world != null, client.isIntegratedServerRunning())) {
-            LOGGER.info("SharedWorld release diagnostics [router]: auto-acknowledged COMPLETE release state at menu.");
+            LOGGER.info("SharedWorld Retro release diagnostics [router]: auto-acknowledged COMPLETE release state at menu.");
             return false;
         }
         GuiScreen currentScreen = link.sharedworld.versioned.ClientCompat.currentScreen(client);

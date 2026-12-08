@@ -11,7 +11,7 @@ import org.apache.logging.log4j.LogManager;
  * version-agnostic and lives here so the mixins stay one-line delegations.
  */
 public final class SharedWorldDisconnectHook {
-    private static final Logger LOGGER = LogManager.getLogger("sharedworld-disconnect");
+    private static final Logger LOGGER = LogManager.getLogger("sharedworld-retro-disconnect");
 
     private SharedWorldDisconnectHook() {
     }
@@ -25,10 +25,10 @@ public final class SharedWorldDisconnectHook {
                 session
         );
         switch (action) {
-            case IGNORE_PASS_THROUGH: LOGGER.info("Skipping SharedWorld disconnect detection because release pass-through is armed.");
+            case IGNORE_PASS_THROUGH: LOGGER.info("Skipping SharedWorld Retro disconnect detection because release pass-through is armed.");
                 break;
             case GUEST_ONLY: {
-                LOGGER.info("Observed SharedWorld guest disconnect; tearing the session down as user-initiated.");
+                LOGGER.info("Observed SharedWorld Retro guest disconnect; tearing the session down as user-initiated.");
                 SharedWorldClient.playSessionTracker().markUserInitiatedDisconnect();
                 // The intent hook is the teardown authority; the fabric PLAY
                 // DISCONNECT event is unreliable on relayed transports (e4mc
@@ -39,12 +39,12 @@ public final class SharedWorldDisconnectHook {
             }
                 break;
             case HOST_GRACEFUL_RELEASE: {
-                LOGGER.info("Observed SharedWorld host disconnect on a local server; starting graceful release.");
+                LOGGER.info("Observed SharedWorld Retro host disconnect on a local server; starting graceful release.");
                 SharedWorldClient.playSessionTracker().markUserInitiatedDisconnect();
                 SharedWorldClient.releaseCoordinator().beginGracefulDisconnect(minecraft);
             }
                 break;
-            case NO_SHAREDWORLD_ACTION: LOGGER.debug("Observed disconnect without an active SharedWorld host session; no graceful release needed.");
+            case NO_SHAREDWORLD_ACTION: LOGGER.debug("Observed disconnect without an active SharedWorld Retro host session; no graceful release needed.");
                 break;
         }
     }

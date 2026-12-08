@@ -43,16 +43,16 @@ final class WorldSnapshotCaptureCoordinator {
             long drainStartedAt = System.nanoTime();
             window.awaitDrains();
             LOGGER.info(
-                    "SharedWorld finished autosave snapshot write drain for {} in {} ms",
+                    "SharedWorld Retro finished autosave snapshot write drain for {} in {} ms",
                     worldId,
                     (System.nanoTime() - drainStartedAt) / 1_000_000L
             );
 
             long stagingStartedAt = System.nanoTime();
-            LOGGER.info("SharedWorld starting autosave snapshot staging copy for {}", worldId);
+            LOGGER.info("SharedWorld Retro starting autosave snapshot staging copy for {}", worldId);
             Path stagingDirectory = this.copyOperation.copy(worldId);
             LOGGER.info(
-                    "SharedWorld finished autosave snapshot staging copy for {} in {} ms",
+                    "SharedWorld Retro finished autosave snapshot staging copy for {} in {} ms",
                     worldId,
                     (System.nanoTime() - stagingStartedAt) / 1_000_000L
             );
@@ -151,7 +151,7 @@ final class WorldSnapshotCaptureCoordinator {
                 awaitServerTask(this.server, () -> {
                     WorldFlushCompat.setAutoSave(server, this.previousAutoSave);
                     LOGGER.info(
-                            "SharedWorld restored vanilla autosave={} after snapshot window for {}",
+                            "SharedWorld Retro restored vanilla autosave={} after snapshot window for {}",
                             this.previousAutoSave,
                             this.worldId
                     );
@@ -159,7 +159,7 @@ final class WorldSnapshotCaptureCoordinator {
                 }, SERVER_TASK_TIMEOUT, this.worldId, "restore",
                         "SharedWorld failed to restore vanilla autosave after snapshot capture.");
             } catch (IOException | InterruptedException | RuntimeException | Error exception) {
-                LOGGER.warn("SharedWorld failed to restore vanilla autosave after snapshot capture for {}", this.worldId, exception);
+                LOGGER.warn("SharedWorld Retro failed to restore vanilla autosave after snapshot capture for {}", this.worldId, exception);
                 throw exception;
             }
         }
@@ -183,7 +183,7 @@ final class WorldSnapshotCaptureCoordinator {
             }
 
             this.previousAutoSave = WorldFlushCompat.isAutoSave(this.server);
-            LOGGER.info("SharedWorld disabling vanilla autosave for snapshot window on {}", this.worldId);
+            LOGGER.info("SharedWorld Retro disabling vanilla autosave for snapshot window on {}", this.worldId);
             WorldFlushCompat.setAutoSave(this.server, false);
             this.autoSaveDisabled = true;
 
@@ -225,7 +225,7 @@ final class WorldSnapshotCaptureCoordinator {
             WorldFlushCompat.setAutoSave(this.server, this.previousAutoSave);
             this.autoSaveDisabled = false;
             LOGGER.info(
-                    "SharedWorld restored vanilla autosave={} after abandoning snapshot window open for {}",
+                    "SharedWorld Retro restored vanilla autosave={} after abandoning snapshot window open for {}",
                     this.previousAutoSave,
                     this.worldId
             );

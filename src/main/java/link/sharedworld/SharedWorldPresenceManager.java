@@ -231,7 +231,7 @@ public final class SharedWorldPresenceManager implements link.sharedworld.realti
                     this.forcedExitHandler.onForcedExit(ForcedExitReason.DELETED, update.worldId());
                 }
             }
-            LOGGER.debug("SharedWorld presence update failed", exception);
+            LOGGER.debug("SharedWorld Retro presence update failed", exception);
         }
     }
 

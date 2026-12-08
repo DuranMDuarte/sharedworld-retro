@@ -30,7 +30,7 @@ import java.util.stream.Stream;
  * the lease expires on its own, and must never fail the operation.
  */
 final class InitialSnapshotUploadPipeline {
-    private static final Logger LOGGER = LogManager.getLogger("sharedworld-initial-upload");
+    private static final Logger LOGGER = LogManager.getLogger("sharedworld-retro-initial-upload");
 
     private final LeaseBackend backend;
     private final WorkingCopyStore worldStore;
@@ -96,7 +96,7 @@ final class InitialSnapshotUploadPipeline {
                 uploadFailure.addSuppressed(exception);
             } else {
                 LOGGER.warn(
-                        "SharedWorld uploaded the initial snapshot for '{}' but could not release its seed host lease; it will expire on its own.",
+                        "SharedWorld Retro uploaded the initial snapshot for '{}' but could not release its seed host lease; it will expire on its own.",
                         lease.worldId(),
                         exception
                 );

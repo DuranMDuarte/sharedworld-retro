@@ -27,7 +27,7 @@ import java.util.concurrent.atomic.AtomicLongArray;
 import java.util.stream.Stream;
 
 public final class WorldSyncSupport {
-    private static final Logger LOGGER = LogManager.getLogger("sharedworld-sync");
+    private static final Logger LOGGER = LogManager.getLogger("sharedworld-retro-sync");
 
     private WorldSyncSupport() {
     }
@@ -128,10 +128,10 @@ public final class WorldSyncSupport {
                 }
             });
             if (failed[0]) {
-                LOGGER.warn("SharedWorld could not fully delete {}", root);
+                LOGGER.warn("SharedWorld Retro could not fully delete {}", root);
             }
         } catch (IOException exception) {
-            LOGGER.warn("SharedWorld failed to delete {}", root, exception);
+            LOGGER.warn("SharedWorld Retro failed to delete {}", root, exception);
         }
     }
 
@@ -145,7 +145,7 @@ public final class WorldSyncSupport {
         boolean interrupted = Thread.interrupted();
         try {
             if (!executor.awaitTermination(5, TimeUnit.SECONDS)) {
-                LOGGER.warn("SharedWorld sync worker pool did not terminate promptly after shutdown");
+                LOGGER.warn("SharedWorld Retro sync worker pool did not terminate promptly after shutdown");
             }
         } catch (InterruptedException exception) {
             interrupted = true;
@@ -208,7 +208,7 @@ public final class WorldSyncSupport {
                 if (!SharedWorldApiClient.isRetryableTransportError(exception) || !retry.shouldRetry(attempt)) {
                     throw exception;
                 }
-                LOGGER.warn("SharedWorld blob transfer failed (attempt {}); retrying", attempt, exception);
+                LOGGER.warn("SharedWorld Retro blob transfer failed (attempt {}); retrying", attempt, exception);
                 lastFailure = exception;
             }
         }
