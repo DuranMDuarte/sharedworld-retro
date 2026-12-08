@@ -1,6 +1,6 @@
 [
   {
-    "modid": "sharedworld-retro",
+    "modid": "sharedworldretro",
     "name": "SharedWorld Retro",
     "description": "SharedWorld Mod backported to 1.12.2 and 1.7.10.",
     "version": "0.5.5b",

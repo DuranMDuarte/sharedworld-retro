@@ -17,7 +17,7 @@ import java.util.Set;
 public final class ForgePlatform implements SharedWorldPlatform {
     /** Mods that are the game/loader themselves or SharedWorld, never recorded as gameplay mods. */
     private static final Set<String> EXCLUDED = new HashSet<String>(java.util.Arrays.asList(
-            "minecraft", "mcp", "fml", "forge", "sharedworld", "sharedworld-retro"));
+            "minecraft", "mcp", "fml", "forge", "sharedworld", "sharedworldretro"));
 
     @Override
     public Path configDir() {
