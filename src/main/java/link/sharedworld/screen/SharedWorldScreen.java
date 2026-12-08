@@ -18,7 +18,7 @@ import java.util.function.Supplier;
 public final class SharedWorldScreen extends BaseScreen {
     private static final int ROW_HEIGHT = 46;
     private static final int LIST_TOP = 36;
-    private static final net.minecraft.util.ResourceLocation ICON_OVERLAY = new net.minecraft.util.ResourceLocation("textures/gui/server_selection.png");
+    private static final net.minecraft.util.ResourceLocation ICON_OVERLAY = new net.minecraft.util.ResourceLocation("sharedworld", "textures/gui/server_selection.png");
     private static final int REFRESH_TICKS = 20 * 15;
 
     private final GuiScreen parent;
@@ -470,7 +470,7 @@ public final class SharedWorldScreen extends BaseScreen {
             int top = LIST_TOP + i * ROW_HEIGHT;
             boolean isSelected = world.id().equals(this.selectedId);
             boolean hovered = mouseX >= left && mouseX <= left + 300 && mouseY >= top && mouseY < top + ROW_HEIGHT - 2;
-            if (isSelected) {
+            if (hovered) {
                 drawRect(left, top, left + 300, top + ROW_HEIGHT - 2, 0xFFFFFFFF);
                 drawRect(left + 1, top + 1, left + 299, top + ROW_HEIGHT - 3, 0xFF000000);
             }
