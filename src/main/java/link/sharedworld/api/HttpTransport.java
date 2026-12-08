@@ -397,7 +397,12 @@ public final class HttpTransport {
             connection.setReadTimeout(this.readTimeoutMs);
             connection.setInstanceFollowRedirects(false);
             connection.setUseCaches(false);
-            applyMethod(connection);
+            if (!applyMethod(connection)) {
+                // PATCH is unsupported by HttpURLConnection and cannot be forced on this JVM
+                // (Java 12+ blocks the reflective workaround): speak HTTP directly instead.
+                connection.disconnect();
+                return patchOverSocket(target, readBody);
+            }
             if (!this.headers.containsKey("accept") && !hasHeaderIgnoreCase("accept")) {
                 connection.setRequestProperty("Accept", "*/*");
             }
@@ -530,22 +535,132 @@ public final class HttpTransport {
             }
         }
 
-        private void applyMethod(HttpURLConnection connection) throws IOException {
+        /** Returns false when PATCH could not be set natively and the raw-socket path must be used. */
+        private boolean applyMethod(HttpURLConnection connection) throws IOException {
             try {
                 connection.setRequestMethod(this.method);
-                return;
+                return true;
             } catch (java.net.ProtocolException unsupported) {
                 if (!"PATCH".equals(this.method)) {
                     throw unsupported;
                 }
             }
-            // HttpURLConnection has no PATCH. On Java 8 (the Minecraft 1.12.2
-            // runtime) the private method field can be set reflectively; on
-            // newer JVMs without --add-opens fall back to a POST carrying the
-            // de-facto method-override header.
-            if (!forceMethodReflectively(connection, this.method)) {
-                connection.setRequestMethod("POST");
-                connection.setRequestProperty("X-HTTP-Method-Override", this.method);
+            // HttpURLConnection has no PATCH. On Java 8 (the Minecraft 1.12.2 runtime) the private
+            // method field can be set reflectively; newer JVMs block that.
+            return forceMethodReflectively(connection, this.method);
+        }
+
+        /** Minimal HTTP/1.1 client for PATCH requests with a small buffered body. */
+        private Response patchOverSocket(URL target, boolean readBody) throws IOException {
+            if (this.bodyStream != null) {
+                throw new IOException("PATCH with a streamed body is not supported.");
+            }
+            boolean https = "https".equalsIgnoreCase(target.getProtocol());
+            String host = target.getHost();
+            int port = target.getPort() >= 0 ? target.getPort() : (https ? 443 : 80);
+            String path = target.getFile();
+            if (path == null || path.isEmpty()) {
+                path = "/";
+            }
+            java.net.Socket socket = new java.net.Socket();
+            try {
+                socket.connect(new java.net.InetSocketAddress(host, port), connectTimeoutMs);
+                socket.setSoTimeout(this.readTimeoutMs);
+                if (https) {
+                    SSLSocketFactory factory = HttpTransport.this.sslSocketFactory != null
+                            ? HttpTransport.this.sslSocketFactory
+                            : (SSLSocketFactory) SSLSocketFactory.getDefault();
+                    javax.net.ssl.SSLSocket ssl = (javax.net.ssl.SSLSocket) factory.createSocket(socket, host, port, true);
+                    if (HttpTransport.this.hostnameVerifier == null) {
+                        javax.net.ssl.SSLParameters parameters = ssl.getSSLParameters();
+                        parameters.setEndpointIdentificationAlgorithm("HTTPS");
+                        ssl.setSSLParameters(parameters);
+                    }
+                    ssl.startHandshake();
+                    if (HttpTransport.this.hostnameVerifier != null
+                            && !HttpTransport.this.hostnameVerifier.verify(host, ssl.getSession())) {
+                        throw new javax.net.ssl.SSLPeerUnverifiedException("Hostname verification failed for " + host);
+                    }
+                    socket = ssl;
+                }
+                byte[] body = this.bodyBytes == null ? new byte[0] : this.bodyBytes;
+                StringBuilder head = new StringBuilder();
+                head.append("PATCH ").append(path).append(" HTTP/1.1\r\n");
+                head.append("Host: ").append(host);
+                if (target.getPort() >= 0) {
+                    head.append(':').append(port);
+                }
+                head.append("\r\n");
+                if (!hasHeaderIgnoreCase("accept")) {
+                    head.append("Accept: */*\r\n");
+                }
+                if (!hasHeaderIgnoreCase("user-agent")) {
+                    head.append("User-Agent: SharedWorldRetro/1.0 (Minecraft 1.7.10; Forge)\r\n");
+                }
+                for (Map.Entry<String, String> header : this.headers.entrySet()) {
+                    if (!isRestricted(header.getKey())) {
+                        head.append(header.getKey()).append(": ").append(header.getValue()).append("\r\n");
+                    }
+                }
+                head.append("Accept-Encoding: identity\r\n");
+                head.append("Connection: close\r\n");
+                head.append("Content-Length: ").append(body.length).append("\r\n\r\n");
+                OutputStream out = socket.getOutputStream();
+                out.write(head.toString().getBytes(java.nio.charset.StandardCharsets.ISO_8859_1));
+                out.write(body);
+                out.flush();
+
+                InputStream in = new java.io.BufferedInputStream(socket.getInputStream());
+                String statusLine = readHttpLine(in);
+                String[] parts = statusLine == null ? new String[0] : statusLine.split(" ", 3);
+                if (parts.length < 2 || !parts[0].startsWith("HTTP/")) {
+                    throw new IOException("Malformed HTTP response: " + statusLine);
+                }
+                int status;
+                try {
+                    status = Integer.parseInt(parts[1].trim());
+                } catch (NumberFormatException bad) {
+                    throw new IOException("Malformed HTTP status: " + statusLine);
+                }
+                Map<String, List<String>> responseHeaders = new TreeMap<String, List<String>>(String.CASE_INSENSITIVE_ORDER);
+                String line;
+                while ((line = readHttpLine(in)) != null && !line.isEmpty()) {
+                    int colon = line.indexOf(':');
+                    if (colon > 0) {
+                        String name = line.substring(0, colon).trim();
+                        String value = line.substring(colon + 1).trim();
+                        List<String> values = responseHeaders.get(name);
+                        if (values == null) {
+                            values = new ArrayList<String>();
+                            responseHeaders.put(name, values);
+                        }
+                        values.add(value);
+                    }
+                }
+                byte[] payload = new byte[0];
+                if (status >= 200 && status != 204 && status != 304) {
+                    List<String> encoding = responseHeaders.get("Transfer-Encoding");
+                    List<String> length = responseHeaders.get("Content-Length");
+                    if (encoding != null && !encoding.isEmpty() && encoding.get(0).toLowerCase(Locale.ROOT).contains("chunked")) {
+                        payload = readChunked(in);
+                    } else if (length != null && !length.isEmpty()) {
+                        payload = readFixed(in, Long.parseLong(length.get(0).trim()));
+                    } else {
+                        payload = readLimited(in, Integer.MAX_VALUE);
+                    }
+                }
+                Map<String, List<String>> view = Collections.unmodifiableMap(responseHeaders);
+                if (readBody) {
+                    String contentType = view.containsKey("Content-Type") ? view.get("Content-Type").get(0) : null;
+                    return new Response(status, view, new ByteArrayInputStream(new byte[0]), decode(payload, contentType));
+                }
+                return new Response(status, view, new ByteArrayInputStream(payload), null);
+            } finally {
+                try {
+                    socket.close();
+                } catch (IOException ignored) {
+                    // Nothing left to do.
+                }
             }
         }
 
@@ -756,6 +871,62 @@ public final class HttpTransport {
         @Override
         public Socket createSocket(InetAddress address, int port, InetAddress localAddress, int localPort) throws IOException {
             return tracked(this.delegate.createSocket(address, port, localAddress, localPort));
+        }
+    }
+
+    private static String readHttpLine(InputStream in) throws IOException {
+        StringBuilder line = new StringBuilder();
+        int value;
+        while ((value = in.read()) != -1) {
+            if (value == '\n') {
+                int end = line.length();
+                if (end > 0 && line.charAt(end - 1) == '\r') {
+                    line.setLength(end - 1);
+                }
+                return line.toString();
+            }
+            line.append((char) value);
+        }
+        return line.length() == 0 ? null : line.toString();
+    }
+
+    private static byte[] readFixed(InputStream in, long length) throws IOException {
+        if (length < 0 || length > Integer.MAX_VALUE) {
+            throw new IOException("Unsupported Content-Length: " + length);
+        }
+        byte[] data = new byte[(int) length];
+        int offset = 0;
+        while (offset < data.length) {
+            int read = in.read(data, offset, data.length - offset);
+            if (read < 0) {
+                throw new IOException("Connection closed before the full response body arrived.");
+            }
+            offset += read;
+        }
+        return data;
+    }
+
+    private static byte[] readChunked(InputStream in) throws IOException {
+        java.io.ByteArrayOutputStream result = new java.io.ByteArrayOutputStream();
+        while (true) {
+            String sizeLine = readHttpLine(in);
+            if (sizeLine == null) {
+                throw new IOException("Connection closed inside a chunked response.");
+            }
+            int semicolon = sizeLine.indexOf(';');
+            String hex = (semicolon >= 0 ? sizeLine.substring(0, semicolon) : sizeLine).trim();
+            long size = Long.parseLong(hex, 16);
+            if (size == 0) {
+                while (true) {
+                    String trailer = readHttpLine(in);
+                    if (trailer == null || trailer.isEmpty()) {
+                        break;
+                    }
+                }
+                return result.toByteArray();
+            }
+            result.write(readFixed(in, size), 0, (int) size);
+            readHttpLine(in);
         }
     }
 
