@@ -61,7 +61,7 @@ public final class ServerTaskCompat {
             try {
                 task.run();
             } catch (RuntimeException exception) {
-                link.sharedworld.SharedWorldClient.LOGGER.warn("SharedWorld server task failed", exception);
+                link.sharedworld.SharedWorldClient.LOGGER.warn("SharedWorld Retro server task failed", exception);
             }
         }
     }

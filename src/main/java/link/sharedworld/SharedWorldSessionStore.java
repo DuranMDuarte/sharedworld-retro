@@ -25,7 +25,7 @@ import java.util.List;
  * different backend, or an account switch, never reuses a stale token.
  */
 public final class SharedWorldSessionStore implements SharedWorldApiClient.SessionPersistence {
-    private static final Logger LOGGER = LogManager.getLogger("sharedworld");
+    private static final Logger LOGGER = LogManager.getLogger("sharedworld-retro");
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
     private static final int MAX_ENTRIES = 8;
 
@@ -124,7 +124,7 @@ public final class SharedWorldSessionStore implements SharedWorldApiClient.Sessi
             loaded.sessions.removeIf(entry -> entry == null || entry.baseUrl == null || entry.playerUuid == null);
             return loaded;
         } catch (IOException | RuntimeException exception) {
-            LOGGER.warn("Failed to load persisted SharedWorld sessions", exception);
+            LOGGER.warn("Failed to load persisted SharedWorld Retro sessions", exception);
             return new StoredSessions();
         }
     }
@@ -138,7 +138,7 @@ public final class SharedWorldSessionStore implements SharedWorldApiClient.Sessi
                 GSON.toJson(this.state, writer);
             }
         } catch (IOException exception) {
-            LOGGER.warn("Failed to save persisted SharedWorld sessions", exception);
+            LOGGER.warn("Failed to save persisted SharedWorld Retro sessions", exception);
         }
     }
 

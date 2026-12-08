@@ -356,7 +356,7 @@ public final class SharedWorldScreen extends BaseScreen {
                         : " [no working copy icon.png]");
         String previous = this.loggedIconStates.put(world.id(), state);
         if (!state.equals(previous)) {
-            SharedWorldClient.LOGGER.info("SharedWorld icon for {}: {}", world.id(), state);
+            SharedWorldClient.LOGGER.info("SharedWorld Retro icon for {}: {}", world.id(), state);
         }
     }
 

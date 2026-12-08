@@ -38,7 +38,7 @@ import java.util.stream.Stream;
  * helpers stay small.
  */
 final class DownloadPlanApplier {
-    private static final Logger LOGGER = LogManager.getLogger("sharedworld-sync");
+    private static final Logger LOGGER = LogManager.getLogger("sharedworld-retro-sync");
 
     private final SharedWorldApiClient apiClient;
     private final ManagedWorldStore worldStore;

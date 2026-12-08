@@ -38,7 +38,7 @@ public final class SharedWorldConnector {
         try {
             connectStarter.start(parent, minecraft, target, worldId, worldName);
         } catch (RuntimeException exception) {
-            LOGGER.error("Failed to open the Minecraft connect screen for SharedWorld target {}", target, exception);
+            LOGGER.error("Failed to open the Minecraft connect screen for SharedWorld Retro target {}", target, exception);
             if (worldId != null) {
                 SharedWorldClient.playSessionTracker().clear();
             }

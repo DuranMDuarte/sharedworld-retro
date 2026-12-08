@@ -10,7 +10,7 @@ public final class SharedWorldE4mcCompatibility {
     /** Mod id of https://github.com/xhyrom/e4mc-retro (branch 1.9-1.12.x). */
     public static final String E4MC_RETRO_MOD_ID = "e4mc_retro_minecraft";
 
-    private static final Logger LOGGER = LogManager.getLogger("sharedworld/e4mc-compat");
+    private static final Logger LOGGER = LogManager.getLogger("sharedworld-retro/e4mc-compat");
 
     private SharedWorldE4mcCompatibility() {
     }
@@ -26,11 +26,11 @@ public final class SharedWorldE4mcCompatibility {
 
     /** phase is "init-start" or "init-complete"; support greps for both tags. */
     public static void logClientInitPhase(String phase) {
-        LOGGER.info("SharedWorld e4mc diagnostics [{}]: detectedVersion={}", phase, detectedE4mcVersionOrMissing());
+        LOGGER.info("SharedWorld Retro e4mc diagnostics [{}]: detectedVersion={}", phase, detectedE4mcVersionOrMissing());
     }
 
     public static void logDomainCaptureHookFired(String joinTarget) {
-        LOGGER.info("SharedWorld e4mc diagnostics [domain-capture]: joinTarget={}", joinTarget);
+        LOGGER.info("SharedWorld Retro e4mc diagnostics [domain-capture]: joinTarget={}", joinTarget);
     }
 
     public static boolean shouldTreatPlayerAsSharedWorldOwnerForE4mc(String playerUuid) {

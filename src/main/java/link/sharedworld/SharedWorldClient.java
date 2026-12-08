@@ -230,7 +230,7 @@ public final class SharedWorldClient {
         boolean connectionKeyMatched = session != null;
         if (session == null && client.getNetHandler() != null && PLAY_SESSION_TRACKER.currentSession() != null) {
             LOGGER.warn(
-                    "SharedWorld PLAY disconnect did not match the tracked session and a live connection blocks the unkeyed fallback; the tick reconciler owns the cleanup if the session is stale."
+                    "SharedWorld Retro PLAY disconnect did not match the tracked session and a live connection blocks the unkeyed fallback; the tick reconciler owns the cleanup if the session is stale."
             );
         }
         if (session == null && client.getNetHandler() == null) {
@@ -314,7 +314,7 @@ public final class SharedWorldClient {
         }
         guestSessionConnectionlessTicks = 0;
         LOGGER.warn(
-                "SharedWorld guest session for {} outlived its connection without any disconnect event; reconciling the teardown now.",
+                "SharedWorld Retro guest session for {} outlived its connection without any disconnect event; reconciling the teardown now.",
                 session.worldId()
         );
         presenceManager.onDisconnect(session);
@@ -411,7 +411,7 @@ public final class SharedWorldClient {
             try {
                 java.nio.file.Files.deleteIfExists(configDir.resolve(name));
             } catch (java.io.IOException exception) {
-                LOGGER.warn("SharedWorld could not delete {}", name, exception);
+                LOGGER.warn("SharedWorld Retro could not delete {}", name, exception);
             }
         }
         link.sharedworld.sync.WorldSyncSupport.deleteRecursivelyQuietly(Minecraft.getMinecraft().mcDataDir.toPath().resolve("sharedworld"));
@@ -532,7 +532,7 @@ public final class SharedWorldClient {
                                 CanonicalPlayerIdentity.normalizeUuidWithHyphens(grant.playerUuid(), "member UUID"));
                         link.sharedworld.versioned.ServerSettingsCompat.pruneLocalBan(server, uuid, grant.playerName());
                     } catch (RuntimeException exception) {
-                        LOGGER.warn("SharedWorld could not prune a stale local ban for {}", grant.playerName(), exception);
+                        LOGGER.warn("SharedWorld Retro could not prune a stale local ban for {}", grant.playerName(), exception);
                     }
                 }
             });

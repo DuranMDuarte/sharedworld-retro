@@ -21,7 +21,7 @@ import java.util.function.BooleanSupplier;
  * applied-revision echo kill, and the single-push-in-flight guard.
  */
 final class HostGameRulesSync {
-    private static final Logger LOGGER = LogManager.getLogger("sharedworld");
+    private static final Logger LOGGER = LogManager.getLogger("sharedworld-retro");
 
     private final SharedWorldApiClient apiClient;
     private final HostingEvents events;
@@ -240,7 +240,7 @@ final class HostGameRulesSync {
                 );
                 this.mainThreadExecutor.execute(() -> onPushSucceeded(authority, snapshot, response));
             } catch (Exception exception) {
-                LOGGER.debug("SharedWorld gamerule report failed; retrying on the next poll", exception);
+                LOGGER.debug("SharedWorld Retro gamerule report failed; retrying on the next poll", exception);
             }
         }, this.backgroundExecutor).whenComplete((unused, error) ->
                 this.mainThreadExecutor.execute(() -> clearPushInFlight(authority)));

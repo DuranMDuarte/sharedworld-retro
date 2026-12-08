@@ -90,7 +90,7 @@ public final class SharedWorldGuestCacheWarmer implements link.sharedworld.realt
                 String remoteSnapshotId = this.apiClient.getWorld(session.worldId()).lastSnapshotId();
                 warmIfChanged(session.worldId(), remoteSnapshotId);
             } catch (Exception exception) {
-                SharedWorldClient.LOGGER.debug("SharedWorld guest cache warmup failed", exception);
+                SharedWorldClient.LOGGER.debug("SharedWorld Retro guest cache warmup failed", exception);
             } finally {
                 this.inFlight.set(false);
             }
@@ -116,7 +116,7 @@ public final class SharedWorldGuestCacheWarmer implements link.sharedworld.realt
             try {
                 warmIfChanged(worldId, remoteSnapshotId);
             } catch (Exception exception) {
-                SharedWorldClient.LOGGER.debug("SharedWorld guest cache warmup failed", exception);
+                SharedWorldClient.LOGGER.debug("SharedWorld Retro guest cache warmup failed", exception);
             } finally {
                 this.inFlight.set(false);
             }

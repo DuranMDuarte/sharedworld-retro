@@ -59,7 +59,7 @@ public final class SharedWorldMod {
                 try {
                     SharedWorldClient.onClientStopping(Minecraft.getMinecraft());
                 } catch (Throwable throwable) {
-                    SharedWorldClient.LOGGER.warn("SharedWorld shutdown hook failed", throwable);
+                    SharedWorldClient.LOGGER.warn("SharedWorld Retro shutdown hook failed", throwable);
                 }
             }
         }, "sharedworld-shutdown"));

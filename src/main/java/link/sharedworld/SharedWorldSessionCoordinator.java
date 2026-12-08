@@ -300,7 +300,7 @@ public final class SharedWorldSessionCoordinator {
                 // ([P3]/[P4]), so an unreachable backend must never trap the
                 // player on the waiting screen. Leave anyway.
                 LOGGER.warn(
-                        "SharedWorld waiting cancel did not reach the backend for {}; leaving anyway (the waiter entry expires on its own)",
+                        "SharedWorld Retro waiting cancel did not reach the backend for {}; leaving anyway (the waiter entry expires on its own)",
                         state.worldId,
                         error
                 );
@@ -355,7 +355,7 @@ public final class SharedWorldSessionCoordinator {
         } catch (Exception exception) {
             // The crash-recovery path finds nothing if this write is lost;
             // control flow is unchanged, but the loss must be visible.
-            LOGGER.warn("SharedWorld could not persist the disconnect-recovery record for {}", recovery.worldId(), exception);
+            LOGGER.warn("SharedWorld Retro could not persist the disconnect-recovery record for {}", recovery.worldId(), exception);
         }
     }
 
@@ -588,7 +588,7 @@ public final class SharedWorldSessionCoordinator {
                 () -> this.backend.releaseHost(worldId, true, runtimeEpoch, hostToken),
                 (error) -> {
                     if (error != null) {
-                        LOGGER.warn("SharedWorld declined-takeover release failed for {}", worldId, error);
+                        LOGGER.warn("SharedWorld Retro declined-takeover release failed for {}", worldId, error);
                     }
                     this.clientShell.openMainScreen(parent);
                 }
@@ -610,7 +610,7 @@ public final class SharedWorldSessionCoordinator {
                         waiterSessionId
                 ));
             } catch (Exception exception) {
-                LOGGER.warn("SharedWorld could not persist the waiting recovery record for {}", worldId, exception);
+                LOGGER.warn("SharedWorld Retro could not persist the waiting recovery record for {}", worldId, exception);
             }
         }
         this.clientShell.setScreen(this.sessionUi.waiting(parent, worldId, worldName, ownerUuid));
@@ -743,7 +743,7 @@ public final class SharedWorldSessionCoordinator {
                     state.waiterSessionId
             ));
         } catch (Exception exception) {
-            LOGGER.warn("SharedWorld could not persist the waiting recovery record for {}", state.worldId, exception);
+            LOGGER.warn("SharedWorld Retro could not persist the waiting recovery record for {}", state.worldId, exception);
         }
     }
 

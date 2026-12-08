@@ -32,7 +32,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * their stat caches.
  */
 public final class WorldScanCache {
-    private static final Logger LOGGER = LogManager.getLogger("sharedworld-sync");
+    private static final Logger LOGGER = LogManager.getLogger("sharedworld-retro-sync");
     private static final Gson GSON = new Gson();
     private static final int FORMAT_VERSION = 1;
     private static final String DISABLE_PROPERTY = "sharedworld.dev.disableScanCache";
@@ -68,7 +68,7 @@ public final class WorldScanCache {
         } catch (IOException | RuntimeException exception) {
             // A crash mid-write or hand-edited file must cost a cold scan, not
             // a failed sync.
-            LOGGER.warn("SharedWorld scan cache at {} was unreadable; starting cold", cacheFile, exception);
+            LOGGER.warn("SharedWorld Retro scan cache at {} was unreadable; starting cold", cacheFile, exception);
             return new WorldScanCache(cacheFile, J8.mapOf(), J8.mapOf());
         }
     }
@@ -94,7 +94,7 @@ public final class WorldScanCache {
                 Files.deleteIfExists(tempFile);
             }
         } catch (IOException | RuntimeException exception) {
-            LOGGER.warn("SharedWorld failed to persist the scan cache at {}", this.cacheFile, exception);
+            LOGGER.warn("SharedWorld Retro failed to persist the scan cache at {}", this.cacheFile, exception);
         }
     }
 

@@ -38,7 +38,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicLong;
 
 public final class SharedWorldHostingManager {
-    private static final Logger LOGGER = LogManager.getLogger("sharedworld-hosting");
+    private static final Logger LOGGER = LogManager.getLogger("sharedworld-retro-hosting");
     private static final long HEARTBEAT_INTERVAL_MS = 30_000L;
     private static final long HEARTBEAT_RETRY_INTERVAL_MS = 1_000L;
     private static final int HEARTBEAT_FAILURES_BEFORE_WARNING = 3;
@@ -803,7 +803,7 @@ public final class SharedWorldHostingManager {
         try {
             this.worldStore.clearLocalChanges(worldId);
         } catch (IOException exception) {
-            LOGGER.warn("SharedWorld could not clear the local-changes marker for {}", worldId, exception);
+            LOGGER.warn("SharedWorld Retro could not clear the local-changes marker for {}", worldId, exception);
         }
     }
 
@@ -933,7 +933,7 @@ public final class SharedWorldHostingManager {
             return true;
         }
         if (decision == LocalChangesDecision.DISCARD_LOCAL) {
-            LOGGER.info("SharedWorld discarding unpublished local changes for {} at the player's request", worldId);
+            LOGGER.info("SharedWorld Retro discarding unpublished local changes for {} at the player's request", worldId);
             this.worldStore.clearLocalChanges(worldId);
             return true;
         }
@@ -944,19 +944,19 @@ public final class SharedWorldHostingManager {
         String localSnapshotId = this.worldStore.baselineSnapshotId(worldId);
         String remoteSnapshotId = this.world.lastSnapshotId();
         if (remoteSnapshotId == null || remoteSnapshotId.equals(localSnapshotId)) {
-            LOGGER.info("SharedWorld publishing unpublished local changes for {} before hosting (shared copy still at {})", worldId, remoteSnapshotId);
+            LOGGER.info("SharedWorld Retro publishing unpublished local changes for {} before hosting (shared copy still at {})", worldId, remoteSnapshotId);
             this.startupPublishingLocalChanges = true;
             return true;
         }
         if (!this.syncAccess.hasLocalChangesSinceBaseline(worldId, workingCopy, requireHostPlayerUuid())) {
-            LOGGER.info("SharedWorld local-changes marker for {} was stale (no differences since {}); syncing normally", worldId, localSnapshotId);
+            LOGGER.info("SharedWorld Retro local-changes marker for {} was stale (no differences since {}); syncing normally", worldId, localSnapshotId);
             this.worldStore.clearLocalChanges(worldId);
             return true;
         }
         if (!isActiveStartupAttempt(startupAttemptId)) {
             return false;
         }
-        LOGGER.info("SharedWorld unpublished local changes for {} conflict with the shared copy ({} → {}); asking the player", worldId, localSnapshotId, remoteSnapshotId);
+        LOGGER.info("SharedWorld Retro unpublished local changes for {} conflict with the shared copy ({} → {}); asking the player", worldId, localSnapshotId, remoteSnapshotId);
         this.pendingLocalChangesPrompt = new LocalChangesPrompt(startupAttemptId, this.world.name(), marker.since(), localSnapshotId, remoteSnapshotId);
         setPhase(Phase.PREPARING);
         return false;
@@ -1077,7 +1077,7 @@ public final class SharedWorldHostingManager {
         }
         if (runtime == null || runtime.runtimeEpoch() != context.runtimeEpoch()) {
             LOGGER.warn(
-                    "SharedWorld heartbeat returned unexpected runtime for {} (phase={}, epoch={}, releaseActive={})",
+                    "SharedWorld Retro heartbeat returned unexpected runtime for {} (phase={}, epoch={}, releaseActive={})",
                     context.worldId(),
                     runtime == null ? null : runtime.phase(),
                     runtime == null ? null : runtime.runtimeEpoch(),
@@ -1091,7 +1091,7 @@ public final class SharedWorldHostingManager {
                 return;
             }
             LOGGER.warn(
-                    "SharedWorld heartbeat unexpectedly reported host-finalizing without coordinated release for {}",
+                    "SharedWorld Retro heartbeat unexpectedly reported host-finalizing without coordinated release for {}",
                     context.worldId()
             );
             handleHostAuthorityLost(heartbeatAuthorityLossMessage(null, duringSnapshotUpload));
@@ -1099,7 +1099,7 @@ public final class SharedWorldHostingManager {
         }
         if (!"host-starting".equals(runtime.phase()) && !"host-live".equals(runtime.phase())) {
             LOGGER.warn(
-                    "SharedWorld heartbeat returned unexpected phase {} for {}",
+                    "SharedWorld Retro heartbeat returned unexpected phase {} for {}",
                     runtime.phase(),
                     context.worldId()
             );
@@ -1178,7 +1178,7 @@ public final class SharedWorldHostingManager {
             return;
         }
         this.consecutiveHeartbeatFailures += 1;
-        LOGGER.warn(duringSnapshotUpload ? "SharedWorld snapshot upload heartbeat failed" : "SharedWorld heartbeat failed", exception);
+        LOGGER.warn(duringSnapshotUpload ? "SharedWorld Retro snapshot upload heartbeat failed" : "SharedWorld Retro heartbeat failed", exception);
     }
 
     private String heartbeatAuthorityLossMessage(Exception exception, boolean duringSnapshotUpload) {
@@ -1277,7 +1277,7 @@ public final class SharedWorldHostingManager {
                     });
                     return;
                 }
-                LOGGER.warn("SharedWorld autosave failed", exception);
+                LOGGER.warn("SharedWorld Retro autosave failed", exception);
                 // Sticky error state (C2): pre-0.4.2 a failing autosave loop
                 // was one log line and a phase snap back to RUNNING; players
                 // lost hours before learning nothing was saving. The state
@@ -1311,7 +1311,7 @@ public final class SharedWorldHostingManager {
                     try {
                         this.worldStore.deleteSnapshotStagingCopy(stagingDirectory);
                     } catch (Exception cleanupException) {
-                        LOGGER.warn("SharedWorld failed to clean up snapshot staging copy", cleanupException);
+                        LOGGER.warn("SharedWorld Retro failed to clean up snapshot staging copy", cleanupException);
                     }
                 }
                 dispatchToMainThread(() -> clearSaveInFlight(context));

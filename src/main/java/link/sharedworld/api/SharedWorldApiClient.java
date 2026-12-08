@@ -53,7 +53,7 @@ import java.util.UUID;
 import java.util.zip.GZIPInputStream;
 
 public final class SharedWorldApiClient {
-    private static final org.apache.logging.log4j.Logger LOGGER = org.apache.logging.log4j.LogManager.getLogger("sharedworld");
+    private static final org.apache.logging.log4j.Logger LOGGER = org.apache.logging.log4j.LogManager.getLogger("sharedworld-retro");
 
     private final String baseUrl;
     private final HttpTransport httpTransport;
@@ -877,11 +877,11 @@ public final class SharedWorldApiClient {
             session = establishMojangSession(identity);
         } catch (SharedWorldApiException exception) {
             if (this.certificateRejection != null && exception == this.certificateRejection.exception()) {
-                LOGGER.debug("SharedWorld sign-in still held after {}; not asking the backend again yet", exception.error());
+                LOGGER.debug("SharedWorld Retro sign-in still held after {}; not asking the backend again yet", exception.error());
                 throw exception;
             }
             if (!"identity_verification_unavailable".equals(exception.error())) {
-                LOGGER.warn("SharedWorld authentication failed: {} (HTTP {}) - {}",
+                LOGGER.warn("SharedWorld Retro authentication failed: {} (HTTP {}) - {}",
                         exception.error(), exception.status(), exception.getMessage());
                 throw exception;
             }
@@ -890,13 +890,13 @@ public final class SharedWorldApiClient {
             // the pause the backend asked for covers blips and rate-limit
             // windows that outlast it.
             long delayMillis = verificationRetryDelayMillis(exception.retryAfterSeconds());
-            LOGGER.warn("SharedWorld identity verification unavailable (HTTP {}); retrying once in {} ms - {}",
+            LOGGER.warn("SharedWorld Retro identity verification unavailable (HTTP {}); retrying once in {} ms - {}",
                     exception.status(), delayMillis, exception.getMessage());
             Thread.sleep(delayMillis);
             try {
                 session = establishMojangSession(identity);
             } catch (SharedWorldApiException retryFailure) {
-                LOGGER.warn("SharedWorld authentication failed after retry: {} (HTTP {}) - {}",
+                LOGGER.warn("SharedWorld Retro authentication failed after retry: {} (HTTP {}) - {}",
                         retryFailure.error(), retryFailure.status(), retryFailure.getMessage());
                 throw retryFailure;
             }
@@ -1101,18 +1101,18 @@ public final class SharedWorldApiClient {
             java.util.Optional<ProfileCertificateData> certificate =
                     ClientCompat.profileCertificate();
             if (!certificate.isPresent()) {
-                LOGGER.warn("SharedWorld found no Minecraft profile keys (offline profile, or a mod blocks chat signing)");
+                LOGGER.warn("SharedWorld Retro found no Minecraft profile keys (offline profile, or a mod blocks chat signing)");
             }
             return certificate;
         } catch (java.util.concurrent.TimeoutException exception) {
-            LOGGER.warn("SharedWorld timed out waiting for Minecraft profile keys (10s); is the Minecraft services API reachable?");
+            LOGGER.warn("SharedWorld Retro timed out waiting for Minecraft profile keys (10s); is the Minecraft services API reachable?");
             return java.util.Optional.empty();
         } catch (InterruptedException exception) {
             Thread.currentThread().interrupt();
-            LOGGER.warn("SharedWorld was interrupted while fetching Minecraft profile keys");
+            LOGGER.warn("SharedWorld Retro was interrupted while fetching Minecraft profile keys");
             return java.util.Optional.empty();
         } catch (Exception exception) {
-            LOGGER.warn("SharedWorld could not fetch Minecraft profile keys", exception);
+            LOGGER.warn("SharedWorld Retro could not fetch Minecraft profile keys", exception);
             ClientCompat.recordProfileKeyFailure(exception.toString());
             return java.util.Optional.empty();
         }

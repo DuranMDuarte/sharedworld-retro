@@ -30,7 +30,7 @@ public final class ClientCompat {
      */
     public static final int DATA_VERSION = 0;
 
-    private static final Logger LOGGER = LogManager.getLogger("sharedworld/client-compat");
+    private static final Logger LOGGER = LogManager.getLogger("sharedworld-retro/client-compat");
     private static final ProfileCertificateFetcher CERTIFICATE_FETCHER = new ProfileCertificateFetcher();
 
     /** 1.7.10 has no Minecraft.addScheduledTask: tasks are queued here and run at the end of each client tick. */
@@ -84,7 +84,7 @@ public final class ClientCompat {
             try {
                 task.run();
             } catch (RuntimeException exception) {
-                LOGGER.warn("SharedWorld client task failed", exception);
+                LOGGER.warn("SharedWorld Retro client task failed", exception);
             }
         }
     }

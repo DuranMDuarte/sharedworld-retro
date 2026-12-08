@@ -119,7 +119,7 @@ public final class SharedWorldListState {
             State loaded = GSON.fromJson(reader, State.class);
             return loaded == null ? new State() : loaded;
         } catch (IOException exception) {
-            SharedWorldClient.LOGGER.warn("Failed to load SharedWorld world list state", exception);
+            SharedWorldClient.LOGGER.warn("Failed to load SharedWorld Retro world list state", exception);
             return new State();
         }
     }
@@ -131,7 +131,7 @@ public final class SharedWorldListState {
                 GSON.toJson(this.state, writer);
             }
         } catch (IOException exception) {
-            SharedWorldClient.LOGGER.warn("Failed to save SharedWorld world list state", exception);
+            SharedWorldClient.LOGGER.warn("Failed to save SharedWorld Retro world list state", exception);
         }
     }
 

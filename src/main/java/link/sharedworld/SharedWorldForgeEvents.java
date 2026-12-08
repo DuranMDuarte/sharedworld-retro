@@ -131,7 +131,7 @@ public final class SharedWorldForgeEvents {
             try {
                 SharedWorldDisconnectHook.onDisconnect(Minecraft.getMinecraft());
             } catch (RuntimeException exception) {
-                SharedWorldClient.LOGGER.warn("SharedWorld disconnect hook failed", exception);
+                SharedWorldClient.LOGGER.warn("SharedWorld Retro disconnect hook failed", exception);
             }
         }
     }

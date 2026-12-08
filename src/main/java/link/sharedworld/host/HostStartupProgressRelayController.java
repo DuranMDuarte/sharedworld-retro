@@ -113,7 +113,7 @@ final class HostStartupProgressRelayController {
                 );
             }
         } catch (Exception exception) {
-            SharedWorldClient.LOGGER.debug("SharedWorld failed to relay startup progress", exception);
+            SharedWorldClient.LOGGER.debug("SharedWorld Retro failed to relay startup progress", exception);
         }
 
         synchronized (this.flushLock) {

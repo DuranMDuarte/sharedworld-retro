@@ -15,7 +15,7 @@ import java.util.function.LongSupplier;
  * evicts any guest session outright (hosting and guesting are mutually exclusive).
  */
 public final class SharedWorldPlaySessionTracker {
-    private static final Logger LOGGER = LogManager.getLogger("sharedworld-session");
+    private static final Logger LOGGER = LogManager.getLogger("sharedworld-retro-session");
     /** A pending guest connect that has not reached PLAY within this window is considered abandoned. */
     static final long PENDING_GUEST_SESSION_TTL_MS = 90_000L;
 
@@ -71,7 +71,7 @@ public final class SharedWorldPlaySessionTracker {
             // new world and lets a runtime push hijack it (e.g. tearing down a
             // freshly started hosting via a phantom "host changed" rejoin).
             LOGGER.warn(
-                    "SharedWorld guest session for {} was still tracked when a new connection reached PLAY; evicting the stale session.",
+                    "SharedWorld Retro guest session for {} was still tracked when a new connection reached PLAY; evicting the stale session.",
                     this.activeSession.worldId()
             );
             this.activeSession = null;
@@ -166,7 +166,7 @@ public final class SharedWorldPlaySessionTracker {
         this.pendingGuestSession = null;
         if (this.activeSession != null && this.activeSession.role() == SessionRole.GUEST) {
             LOGGER.warn(
-                    "SharedWorld guest session for {} was still tracked when a hosting startup began; evicting the stale session.",
+                    "SharedWorld Retro guest session for {} was still tracked when a hosting startup began; evicting the stale session.",
                     this.activeSession.worldId()
             );
             this.activeSession = null;

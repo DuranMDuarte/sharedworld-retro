@@ -26,7 +26,7 @@ import java.time.Instant;
 import java.util.function.Consumer;
 
 public final class SharedWorldReleaseCoordinator {
-    private static final Logger LOGGER = LogManager.getLogger("sharedworld-release");
+    private static final Logger LOGGER = LogManager.getLogger("sharedworld-retro-release");
     private static final long VANILLA_DISCONNECT_TIMEOUT_MS = 30_000L;
     private static final int AUTO_RETRY_MAX_ATTEMPTS = 5;
     private static final link.sharedworld.util.RetryPolicy AUTO_RETRY_BACKOFF =
@@ -208,7 +208,7 @@ public final class SharedWorldReleaseCoordinator {
                 // lands, force our own teardown instead of blocking the
                 // saving screen forever.
                 if (millisSince(current.record.updatedAt) > VANILLA_DISCONNECT_TIMEOUT_MS) {
-                    LOGGER.warn("SharedWorld release waited {}ms for the vanilla disconnect; forcing a local disconnect.", VANILLA_DISCONNECT_TIMEOUT_MS);
+                    LOGGER.warn("SharedWorld Retro release waited {}ms for the vanilla disconnect; forcing a local disconnect.", VANILLA_DISCONNECT_TIMEOUT_MS);
                     transitionPhase(SharedWorldReleasePhase.DISCONNECTING_LOCAL_WORLD);
                 }
             }
@@ -243,7 +243,7 @@ public final class SharedWorldReleaseCoordinator {
     public ReleaseDisplay beginGracefulDisconnect(Minecraft minecraft) {
         SharedWorldHostingManager.ActiveHostSession session = this.hostControl.activeHostSession();
         LOGGER.debug(
-                "SharedWorld release diagnostics [beginGracefulDisconnect]: hasSession={}, localServer={}, currentPhase={}",
+                "SharedWorld Retro release diagnostics [beginGracefulDisconnect]: hasSession={}, localServer={}, currentPhase={}",
                 session != null,
                 this.clientShell.isIntegratedServerRunning(),
                 this.state == null ? (this.terminalState == null ? "none" : this.terminalState.phase) : this.state.record.phase
@@ -490,7 +490,7 @@ public final class SharedWorldReleaseCoordinator {
         }
         this.nextAutoRetryAtMillis = 0L;
         int nextCount = current.record.autoRetryCount + 1;
-        LOGGER.info("SharedWorld release auto-retry {}/{} after a transient remote failure.", nextCount, AUTO_RETRY_MAX_ATTEMPTS);
+        LOGGER.info("SharedWorld Retro release auto-retry {}/{} after a transient remote failure.", nextCount, AUTO_RETRY_MAX_ATTEMPTS);
         retryFromRecoverableError(nextCount);
     }
 
@@ -543,7 +543,7 @@ public final class SharedWorldReleaseCoordinator {
             }
             latest.abandonInFlight = false;
             if (error != null && !isSafePendingReleaseDiscardError(error)) {
-                LOGGER.warn("SharedWorld could not release the parked host runtime for {}; the backend expires it on its own", record.worldId, error);
+                LOGGER.warn("SharedWorld Retro could not release the parked host runtime for {}; the backend expires it on its own", record.worldId, error);
             }
             if (discardLocalReleaseState()) {
                 if (this.hostControl.activeHostSession() != null) {
@@ -998,7 +998,7 @@ public final class SharedWorldReleaseCoordinator {
             return;
         }
         LOGGER.warn(
-                "SharedWorld host session for {} lost its integrated server without a coordinated exit; releasing the runtime now",
+                "SharedWorld Retro host session for {} lost its integrated server without a coordinated exit; releasing the runtime now",
                 session.worldId()
         );
         SharedWorldReleaseStore.ReleaseRecord record = openCoordinatedRelease(session, opened -> opened.localDisconnectObserved = true);
@@ -1023,7 +1023,7 @@ public final class SharedWorldReleaseCoordinator {
                 : SharedWorldReleasePhase.BEGINNING_BACKEND_FINALIZATION;
         if (updated.phase == SharedWorldReleasePhase.UPLOADING_FINAL_SNAPSHOT) {
             LOGGER.debug(
-                    "SharedWorld release diagnostics [transition]: moving {} to {} after local disconnect",
+                    "SharedWorld Retro release diagnostics [transition]: moving {} to {} after local disconnect",
                     updated.worldId,
                     updated.phase
             );
@@ -1107,7 +1107,7 @@ public final class SharedWorldReleaseCoordinator {
         if (outcome.recoverableError() != null) {
             if (outcome.errorKind() == SharedWorldTerminalReasonKind.AUTHORITATIVE_LOSS && runtime != null) {
                 LOGGER.warn(
-                        "SharedWorld release diagnostics [reconcile]: backend moved on during release for {} (runtimePhase={}, runtimeEpoch={}, runtimeLastProgressAt={}, runtimeWarningPhase={}, runtimeWarningEpoch={}, backendFinalizationStarted={}, localDisconnectObserved={}, finalUploadCompleted={}, authorityLossStage={})",
+                        "SharedWorld Retro release diagnostics [reconcile]: backend moved on during release for {} (runtimePhase={}, runtimeEpoch={}, runtimeLastProgressAt={}, runtimeWarningPhase={}, runtimeWarningEpoch={}, backendFinalizationStarted={}, localDisconnectObserved={}, finalUploadCompleted={}, authorityLossStage={})",
                         record.worldId,
                         runtime.phase(),
                         runtime.runtimeEpoch(),
@@ -1157,7 +1157,7 @@ public final class SharedWorldReleaseCoordinator {
             this.hostControl.markCoordinatedBackendFinalizationStarted();
             if (runtime != null) {
                 LOGGER.info(
-                        "SharedWorld release diagnostics [beginFinalization]: runtime after backend finalization start for {} is phase={}, epoch={}, lastProgressAt={}, warningPhase={}, warningEpoch={}",
+                        "SharedWorld Retro release diagnostics [beginFinalization]: runtime after backend finalization start for {} is phase={}, epoch={}, lastProgressAt={}, warningPhase={}, warningEpoch={}",
                         latest.record.worldId,
                         runtime.phase(),
                         runtime.runtimeEpoch(),
@@ -1173,7 +1173,7 @@ public final class SharedWorldReleaseCoordinator {
                     : SharedWorldReleasePhase.BACKEND_FINALIZING;
             if (updated.phase == SharedWorldReleasePhase.UPLOADING_FINAL_SNAPSHOT) {
                 LOGGER.info(
-                        "SharedWorld release diagnostics [transition]: moving {} to {} after backend finalization start",
+                        "SharedWorld Retro release diagnostics [transition]: moving {} to {} after backend finalization start",
                         updated.worldId,
                         updated.phase
                 );

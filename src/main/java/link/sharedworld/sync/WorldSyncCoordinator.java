@@ -35,7 +35,7 @@ import java.util.concurrent.atomic.AtomicLongArray;
 import java.util.stream.Collectors;
 
 public final class WorldSyncCoordinator {
-    private static final Logger LOGGER = LogManager.getLogger("sharedworld-sync");
+    private static final Logger LOGGER = LogManager.getLogger("sharedworld-retro-sync");
     private static final String DEV_SLOW_UPLOAD_MS_PROPERTY = "sharedworld.devSlowUploadMs";
     public static final String STAGE_CHECKING_LOCAL_CACHE = "checking_local_cache";
     public static final String STAGE_REQUESTING_DOWNLOAD_PLAN = "requesting_download_plan";
@@ -143,7 +143,7 @@ public final class WorldSyncCoordinator {
                     this.worldStore.ensurePackBaseline(worldId, localPack.hash(), packId -> nonRegionArtifact.body(), plan.snapshotBaseId());
                 }
                 WorldSyncSupport.report(progressListener, STAGE_FINALIZING_SNAPSHOT, 1.0D, null, null, "No changes; snapshot up to date");
-                LOGGER.info("SharedWorld snapshot skipped for {}: no changes since {}", worldId, plan.snapshotBaseId());
+                LOGGER.info("SharedWorld Retro snapshot skipped for {}: no changes since {}", worldId, plan.snapshotBaseId());
                 return null;
             }
             preparedUploads = prepareUploads(worldId, plan, nonRegionArtifact, regionBundlesById, resolvedPolicy, progressListener);
@@ -518,7 +518,7 @@ public final class WorldSyncCoordinator {
                 .collect(java.util.stream.Collectors.toList());
 
         LOGGER.info(
-                "SharedWorld uploading {} changed files for {} totaling {} bytes with concurrency {} and {} starts/sec. Largest uploads: {}",
+                "SharedWorld Retro uploading {} changed files for {} totaling {} bytes with concurrency {} and {} starts/sec. Largest uploads: {}",
                 preparedUploads.size(),
                 worldId,
                 totalUploadBytes,
@@ -617,14 +617,14 @@ public final class WorldSyncCoordinator {
         try {
             delayMs = Long.parseLong(rawDelay);
         } catch (NumberFormatException exception) {
-            LOGGER.warn("SharedWorld ignoring invalid {} value {}", DEV_SLOW_UPLOAD_MS_PROPERTY, rawDelay);
+            LOGGER.warn("SharedWorld Retro ignoring invalid {} value {}", DEV_SLOW_UPLOAD_MS_PROPERTY, rawDelay);
             return;
         }
         if (delayMs <= 0L) {
             return;
         }
         LOGGER.info(
-                "SharedWorld applying dev upload delay of {} ms for {} via {}",
+                "SharedWorld Retro applying dev upload delay of {} ms for {} via {}",
                 delayMs,
                 worldId,
                 DEV_SLOW_UPLOAD_MS_PROPERTY
