@@ -188,7 +188,7 @@ public final class SharedWorldForgeEvents {
     @SuppressWarnings("unchecked")
     public void onMultiplayerInit(GuiScreenEvent.InitGuiEvent.Post event) {
         if (event.gui instanceof GuiMultiplayer) {
-            event.buttonList.add(new GuiButton(HUB_BUTTON_ID, 5, 5, 120, 20, SharedWorldText.string("screen.sharedworld.open_button")));
+            event.buttonList.add(new GuiButton(HUB_BUTTON_ID, event.gui.width - 106, 8, 98, 20, SharedWorldText.string("screen.sharedworld.open_button")));
         }
     }
 

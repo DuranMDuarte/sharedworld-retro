@@ -1,6 +1,7 @@
 package link.sharedworld.screen;
 
 import link.sharedworld.SharedWorldClient;
+import link.sharedworld.SharedWorldClientConfigStore;
 import link.sharedworld.SharedWorldText;
 import link.sharedworld.api.SharedWorldApiClient;
 import link.sharedworld.api.SharedWorldModels.WorldSummaryDto;
@@ -16,7 +17,8 @@ import java.util.function.Supplier;
 /** The SharedWorld hub: the player's worlds with Play / Invite / Create / Redeem / Delete. */
 public final class SharedWorldScreen extends BaseScreen {
     private static final int ROW_HEIGHT = 46;
-    private static final int LIST_TOP = 40;
+    private static final int LIST_TOP = 36;
+    private static final net.minecraft.util.ResourceLocation ICON_OVERLAY = new net.minecraft.util.ResourceLocation("textures/gui/server_selection.png");
     private static final int REFRESH_TICKS = 20 * 15;
 
     private final GuiScreen parent;
@@ -76,10 +78,25 @@ public final class SharedWorldScreen extends BaseScreen {
 
     @Override
     protected void build() {
-        int left = this.width / 2 - 150;
-        int y2 = this.height - 52;
-        int y1 = this.height - 76;
-        this.playButton = this.addButton(left, y1, 72, SharedWorldText.string("screen.sharedworld.join"), new Runnable() {
+        // Same layout as the original mod: two rows of four 74px buttons at the bottom, and
+        // Settings / Vanilla Servers in the top corners.
+        int left = this.width / 2 - 154;
+        int y1 = this.height - 52;
+        int y2 = this.height - 28;
+        this.addButton(8, 8, 80, SharedWorldText.string("screen.sharedworld.settings"), new Runnable() {
+            @Override
+            public void run() {
+                clearIcons();
+                goTo(new SharedWorldOptionsScreen(SharedWorldScreen.this));
+            }
+        });
+        this.addButton(this.width - 116, 8, 108, SharedWorldText.string("screen.sharedworld.vanilla"), new Runnable() {
+            @Override
+            public void run() {
+                openVanilla();
+            }
+        });
+        this.playButton = this.addButton(left, y1, 74, SharedWorldText.string("screen.sharedworld.join"), new Runnable() {
             @Override
             public void run() {
                 WorldSummaryDto world = selected();
@@ -88,7 +105,7 @@ public final class SharedWorldScreen extends BaseScreen {
                 }
             }
         });
-        this.inviteButton = this.addButton(left + 76, y1, 72, SharedWorldText.string("screen.sharedworld.invite"), new Runnable() {
+        this.inviteButton = this.addButton(left + 78, y1, 74, SharedWorldText.string("screen.sharedworld.invite"), new Runnable() {
             @Override
             public void run() {
                 WorldSummaryDto world = selected();
@@ -97,7 +114,19 @@ public final class SharedWorldScreen extends BaseScreen {
                 }
             }
         });
-        this.editButton = this.addButton(left + 152, y1, 72, SharedWorldText.string("screen.sharedworld.edit"), new Runnable() {
+        this.addButton(left + 156, y1, 74, SharedWorldText.string("screen.sharedworld.redeem"), new Runnable() {
+            @Override
+            public void run() {
+                goTo(new RedeemInviteScreen(SharedWorldScreen.this));
+            }
+        });
+        this.addButton(left + 234, y1, 74, SharedWorldText.string("screen.sharedworld.create"), new Runnable() {
+            @Override
+            public void run() {
+                goTo(new CreateSharedWorldScreen(SharedWorldScreen.this));
+            }
+        });
+        this.editButton = this.addButton(left, y2, 74, SharedWorldText.string("screen.sharedworld.edit"), new Runnable() {
             @Override
             public void run() {
                 WorldSummaryDto world = selected();
@@ -107,45 +136,55 @@ public final class SharedWorldScreen extends BaseScreen {
                 }
             }
         });
-        this.deleteButton = this.addButton(left + 228, y1, 72, SharedWorldText.string("screen.sharedworld.delete"), new Runnable() {
+        this.deleteButton = this.addButton(left + 78, y2, 74, SharedWorldText.string("screen.sharedworld.delete"), new Runnable() {
             @Override
             public void run() {
                 deleteSelected();
             }
         });
-        this.addButton(left, y2, 72, SharedWorldText.string("screen.sharedworld.create"), new Runnable() {
-            @Override
-            public void run() {
-                goTo(new CreateSharedWorldScreen(SharedWorldScreen.this));
-            }
-        });
-        this.addButton(left + 76, y2, 72, SharedWorldText.string("screen.sharedworld.redeem"), new Runnable() {
-            @Override
-            public void run() {
-                goTo(new RedeemInviteScreen(SharedWorldScreen.this));
-            }
-        });
-        this.addButton(left + 152, y2, 72, SharedWorldText.string("screen.sharedworld.refresh"), new Runnable() {
+        this.addButton(left + 156, y2, 74, SharedWorldText.string("screen.sharedworld.refresh"), new Runnable() {
             @Override
             public void run() {
                 refreshWorlds();
             }
         });
-        this.addButton(left + 228, y2, 72, SharedWorldText.string("screen.sharedworld.ret_options"), new Runnable() {
+        this.addButton(left + 234, y2, 74, SharedWorldText.string("screen.sharedworld.back"), new Runnable() {
             @Override
             public void run() {
-                clearIcons();
-                goTo(new SharedWorldOptionsScreen(SharedWorldScreen.this));
-            }
-        });
-        this.addCentered(this.height - 28, SharedWorldText.string("screen.sharedworld.back"), new Runnable() {
-            @Override
-            public void run() {
-                clearIcons();
-                goTo(parent);
+                goBack();
             }
         });
         this.updateButtons();
+    }
+
+    /** The vanilla multiplayer screen this hub was opened from. */
+    private void openVanilla() {
+        clearIcons();
+        SharedWorldClientConfigStore.shared().rememberVanilla();
+        goTo(this.parent instanceof net.minecraft.client.gui.GuiMultiplayer
+                ? this.parent
+                : new net.minecraft.client.gui.GuiMultiplayer(new net.minecraft.client.gui.GuiMainMenu()));
+    }
+
+    /** Back leaves the multiplayer area (to where the vanilla multiplayer screen came from). */
+    private void goBack() {
+        clearIcons();
+        GuiScreen target = this.parent;
+        if (target instanceof net.minecraft.client.gui.GuiMultiplayer) {
+            GuiScreen grandParent = null;
+            for (String name : new String[] {"parentScreen", "field_146798_g"}) {
+                try {
+                    java.lang.reflect.Field field = net.minecraft.client.gui.GuiMultiplayer.class.getDeclaredField(name);
+                    field.setAccessible(true);
+                    grandParent = (GuiScreen) field.get(target);
+                    break;
+                } catch (ReflectiveOperationException ignored) {
+                    // try the next mapping
+                }
+            }
+            target = grandParent != null ? grandParent : new net.minecraft.client.gui.GuiMainMenu();
+        }
+        goTo(target);
     }
 
     private void updateButtons() {
@@ -323,7 +362,7 @@ public final class SharedWorldScreen extends BaseScreen {
     }
 
     private int visibleRows() {
-        return Math.max(1, (this.height - 84 - LIST_TOP) / ROW_HEIGHT);
+        return Math.max(1, (this.height - 70 - LIST_TOP) / ROW_HEIGHT);
     }
 
     @Override
@@ -378,21 +417,49 @@ public final class SharedWorldScreen extends BaseScreen {
         if (mouseX < left || mouseX > left + 300 || mouseY < LIST_TOP) {
             return;
         }
-        int row = (mouseY - LIST_TOP) / ROW_HEIGHT + this.scroll;
-        if (row >= 0 && row < this.worlds.size() && (mouseY - LIST_TOP) / ROW_HEIGHT < this.visibleRows()) {
-            this.select(this.worlds.get(row));
+        int visibleRow = (mouseY - LIST_TOP) / ROW_HEIGHT;
+        int row = visibleRow + this.scroll;
+        if (row < 0 || row >= this.worlds.size() || visibleRow >= this.visibleRows()) {
+            return;
         }
+        WorldSummaryDto world = this.worlds.get(row);
+        // Arrow overlay on the icon (same hit areas as the vanilla server list).
+        int relX = mouseX - (left + 2);
+        int relY = mouseY - (LIST_TOP + visibleRow * ROW_HEIGHT + 1);
+        if (relX >= 0 && relX <= 32 && relY >= 0 && relY <= 32) {
+            if (relX < 32 && relX > 16) {
+                this.select(world);
+                SharedWorldClient.sessionCoordinator().beginJoin(this, world);
+                return;
+            }
+            if (relX < 16 && relY < 16 && row > 0) {
+                this.moveWorld(world, -1);
+                return;
+            }
+            if (relX < 16 && relY > 16 && row < this.worlds.size() - 1) {
+                this.moveWorld(world, 1);
+                return;
+            }
+        }
+        this.select(world);
+    }
+
+    private void moveWorld(WorldSummaryDto world, int offset) {
+        List<WorldSummaryDto> reordered = SharedWorldClient.listState().moveWorld(world.id(), offset);
+        this.worlds.clear();
+        this.worlds.addAll(reordered);
+        this.select(world);
     }
 
     @Override
     protected void onEscape() {
-        this.goTo(this.parent);
+        this.goBack();
     }
 
     @Override
     protected void drawContent(int mouseX, int mouseY, float partialTicks) {
         int cx = this.width / 2;
-        this.drawTitle(SharedWorldText.string("screen.sharedworld.title"), 16);
+        this.drawTitle(SharedWorldText.string("screen.sharedworld.title"), 14);
         int left = cx - 150;
         int rows = this.visibleRows();
         if (this.worlds.isEmpty()) {
@@ -402,8 +469,15 @@ public final class SharedWorldScreen extends BaseScreen {
             WorldSummaryDto world = this.worlds.get(i + this.scroll);
             int top = LIST_TOP + i * ROW_HEIGHT;
             boolean isSelected = world.id().equals(this.selectedId);
-            drawRect(left, top, left + 300, top + ROW_HEIGHT - 2, isSelected ? 0xFF505050 : 0xFF202020);
+            boolean hovered = mouseX >= left && mouseX <= left + 300 && mouseY >= top && mouseY < top + ROW_HEIGHT - 2;
+            if (isSelected) {
+                drawRect(left, top, left + 300, top + ROW_HEIGHT - 2, 0xFFFFFFFF);
+                drawRect(left + 1, top + 1, left + 299, top + ROW_HEIGHT - 3, 0xFF000000);
+            }
             IconRenderer.draw(this.iconTextures.get(world.id()), left + 2, top + 1, 32);
+            if (isSelected || hovered) {
+                this.drawIconArrows(left + 2, top + 1, mouseX, mouseY, i + this.scroll);
+            }
             this.drawString(this.fontRendererObj, SharedWorldText.truncate(this.fontRendererObj, SharedWorldText.displayWorldName(world), 250), left + 40, top + 4, 0xFFFFFF);
             String status = world.activeHostPlayerName() != null
                     ? SharedWorldText.string("screen.sharedworld.status_hosted_by", world.activeHostPlayerName()) + " (" + world.onlinePlayerCount() + ")"
@@ -422,8 +496,30 @@ public final class SharedWorldScreen extends BaseScreen {
             drawRect(trackX, thumbTop, trackX + 4, thumbTop + thumbHeight, 0xFFA0A0A0);
         }
         if (!this.banner.isEmpty()) {
-            this.drawTitle(this.banner.text(), this.height - 94, this.banner.color());
+            this.drawTitle(this.banner.text(), this.height - 64, this.banner.color());
         }
+    }
+
+    /** Vanilla server-list overlay on the icon: join arrow (right) and move up / down (left). */
+    private void drawIconArrows(int x, int y, int mouseX, int mouseY, int index) {
+        drawRect(x, y, x + 32, y + 32, 0xA0909090);
+        net.minecraft.client.Minecraft.getMinecraft().getTextureManager().bindTexture(ICON_OVERLAY);
+        org.lwjgl.opengl.GL11.glEnable(org.lwjgl.opengl.GL11.GL_BLEND);
+        org.lwjgl.opengl.GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
+        int relX = mouseX - x;
+        int relY = mouseY - y;
+        boolean inside = relX >= 0 && relX <= 32 && relY >= 0 && relY <= 32;
+        net.minecraft.client.gui.Gui.func_152125_a(x, y,
+                0.0F, inside && relX < 32 && relX > 16 ? 32.0F : 0.0F, 32, 32, 32, 32, 256.0F, 256.0F);
+        if (index > 0) {
+            net.minecraft.client.gui.Gui.func_152125_a(x, y,
+                    96.0F, inside && relX < 16 && relY < 16 ? 32.0F : 0.0F, 32, 32, 32, 32, 256.0F, 256.0F);
+        }
+        if (index < this.worlds.size() - 1) {
+            net.minecraft.client.gui.Gui.func_152125_a(x, y,
+                    64.0F, inside && relX < 16 && relY > 16 ? 32.0F : 0.0F, 32, 32, 32, 32, 256.0F, 256.0F);
+        }
+        org.lwjgl.opengl.GL11.glDisable(org.lwjgl.opengl.GL11.GL_BLEND);
     }
 
     private static String lastHosted(WorldSummaryDto world) {
