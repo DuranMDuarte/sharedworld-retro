@@ -25,6 +25,12 @@ public final class SharedWorldE4mcCompatibility {
                 || SharedWorldPlatform.get().isModLoaded(E4MC_RETRO_MOD_ID);
     }
 
+    /** True when e4all and e4mc-retro are both installed: they overlap and flood the log with errors. */
+    public static boolean bothTunnelsInstalled() {
+        return SharedWorldPlatform.get().isModLoaded(E4ALL_MOD_ID)
+                && SharedWorldPlatform.get().isModLoaded(E4MC_RETRO_MOD_ID);
+    }
+
     public static String detectedE4mcVersionOrMissing() {
         for (String modId : new String[] {E4ALL_MOD_ID, E4MC_RETRO_MOD_ID}) {
             java.util.Optional<String> version = SharedWorldPlatform.get().modVersion(modId);

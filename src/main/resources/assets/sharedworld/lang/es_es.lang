@@ -382,3 +382,6 @@ screen.sharedworld.env_backup_note=Si algo sale mal, puedes restaurar una copia 
 screen.sharedworld.env_host=Hospedar igualmente
 screen.sharedworld.env_cancel=Cancelar
 screen.sharedworld.env_countdown=Cancelando en %ss...
+screen.sharedworld.tunnel_conflict_title=Dos mods de túnel instalados
+screen.sharedworld.tunnel_conflict_detail=e4all y e4mc-retro están instalados a la vez. Hacen lo mismo y pueden entrar en conflicto, llenando el registro de errores. Deja solo uno (SharedWorld funciona con cualquiera).
+screen.sharedworld.tunnel_conflict_continue=Continuar de todos modos

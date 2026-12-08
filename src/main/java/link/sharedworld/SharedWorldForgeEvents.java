@@ -93,6 +93,24 @@ public final class SharedWorldForgeEvents {
         }
     }
 
+    private boolean tunnelConflictChecked;
+
+    /** Warns once per launch, before the title screen, when both tunnel mods are installed. */
+    @SubscribeEvent
+    public void onTitleScreenOpen(GuiOpenEvent event) {
+        if (this.tunnelConflictChecked || !(event.getGui() instanceof GuiMainMenu)) {
+            return;
+        }
+        this.tunnelConflictChecked = true;
+        if (SharedWorldE4mcCompatibility.bothTunnelsInstalled()) {
+            event.setGui(new link.sharedworld.screen.SharedWorldErrorScreen(
+                    event.getGui(),
+                    link.sharedworld.text.Component.translatable("screen.sharedworld.tunnel_conflict_title"),
+                    link.sharedworld.text.Component.translatable("screen.sharedworld.tunnel_conflict_detail"),
+                    link.sharedworld.text.Component.translatable("screen.sharedworld.tunnel_conflict_continue")));
+        }
+    }
+
     /** Replaces DisconnectedScreenMixin: reroute a guest's unexpected disconnect into SharedWorld recovery. */
     @SubscribeEvent
     public void onGuiOpen(GuiOpenEvent event) {

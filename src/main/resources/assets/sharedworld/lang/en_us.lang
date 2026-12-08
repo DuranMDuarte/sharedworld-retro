@@ -427,3 +427,6 @@ screen.sharedworld.ret_e4all_missing=Offline mode (needs e4all)
 screen.sharedworld.ret_e4all_offline_enabled=e4all: offline mode enabled.
 screen.sharedworld.ret_e4all_offline_disabled=e4all: offline mode disabled.
 screen.sharedworld.ret_e4all_offline_failed=Could not change the e4all setting. Use /e4all offline in game.
+screen.sharedworld.tunnel_conflict_title=Two tunnel mods installed
+screen.sharedworld.tunnel_conflict_detail=e4all and e4mc-retro are both installed. They do the same job and can conflict, filling the log with errors. Keep only one of them (SharedWorld works with either).
+screen.sharedworld.tunnel_conflict_continue=Continue anyway
