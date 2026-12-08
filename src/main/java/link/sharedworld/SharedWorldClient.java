@@ -27,7 +27,7 @@ import java.util.concurrent.ThreadFactory;
  * its loader's events to the on* callbacks here.
  */
 public final class SharedWorldClient {
-    public static final String MOD_ID = "sharedworld-retro";
+    public static final String MOD_ID = "sharedworldretro";
     public static final Logger LOGGER = LogManager.getLogger(MOD_ID);
     private static final ExecutorService IO_EXECUTOR = Executors.newFixedThreadPool(4, new SharedWorldThreadFactory());
     private static final SharedWorldListState LIST_STATE = new SharedWorldListState();
