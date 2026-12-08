@@ -53,5 +53,5 @@ screen.sharedworld.ret_e4all_offline_enabled=e4all: modo offline ativado.
 screen.sharedworld.ret_e4all_offline_disabled=e4all: modo offline desativado.
 screen.sharedworld.ret_e4all_offline_failed=Não foi possível alterar o e4all. Use /e4all offline no jogo.
 screen.sharedworld.tunnel_conflict_title=Dois mods de túnel instalados
-screen.sharedworld.tunnel_conflict_detail=O e4all e o e4mc-retro estão instalados juntos. Eles fazem a mesma coisa e podem entrar em conflito, gerando vários erros no log. Deixe só um deles (o SharedWorld funciona com qualquer um).
+screen.sharedworld.tunnel_conflict_detail=O e4all e o e4mc-retro estão instalados juntos. Eles fazem a mesma coisa e podem entrar em conflito, gerando vários erros no log. Deixe só um deles (o SharedWorld Retro funciona com qualquer um).
 screen.sharedworld.tunnel_conflict_continue=Continuar mesmo assim

@@ -25,7 +25,7 @@ import java.util.concurrent.ThreadFactory;
  * its loader's events to the on* callbacks here.
  */
 public final class SharedWorldClient {
-    public static final String MOD_ID = "sharedworld";
+    public static final String MOD_ID = "sharedworld-retro";
     /** Mod version; upstream SharedWorld version plus a letter for port updates (0.5.5a, 0.5.5b...). Keep in sync with build.gradle. */
     public static final String MOD_VERSION = "0.5.5b";
     public static final Logger LOGGER = LogManager.getLogger(MOD_ID);
