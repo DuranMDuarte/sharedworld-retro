@@ -21,7 +21,7 @@ public final class ForgePlatform implements SharedWorldPlatform {
      * Compared lower-case: 1.7.10 registers them as "mcp", "FML" and "Forge".
      */
     private static final Set<String> EXCLUDED = new HashSet<String>(java.util.Arrays.asList(
-            "minecraft", "mcp", "fml", "forge", "sharedworld"));
+            "minecraft", "mcp", "fml", "forge", "sharedworld", "sharedworld-retro"));
 
     @Override
     public Path configDir() {
