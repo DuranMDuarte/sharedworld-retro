@@ -117,6 +117,7 @@ public final class SharedWorldCommands {
         event.registerServerCommand(new OwnerCommand("op", "player", wiring));
         event.registerServerCommand(new OwnerCommand("deop", "player", wiring));
         event.registerServerCommand(new OwnerCommand("ban", "player", wiring));
+        event.registerServerCommand(new SaveCommand(wiring));
         if (!event.getServer().getCommandManager().getCommands().containsKey("kick")) {
             event.registerServerCommand(new KickCommand(wiring));
         }
@@ -196,6 +197,81 @@ public final class SharedWorldCommands {
             } else {
                 togglePermission(server, sender, args[0], "op".equals(this.name), this.wiring);
             }
+        }
+    }
+
+    /** /sharedworld save: only the host, since the save runs on their computer and uploads from it. */
+    private static final class SaveCommand extends CommandBase {
+        private final BanCommandWiring wiring;
+
+        SaveCommand(BanCommandWiring wiring) {
+            this.wiring = wiring;
+        }
+
+        @Override
+        public String getName() {
+            return "sharedworld";
+        }
+
+        @Override
+        public String getUsage(ICommandSender sender) {
+            return "/sharedworld save";
+        }
+
+        @Override
+        public int getRequiredPermissionLevel() {
+            return 0;
+        }
+
+        // Identity-gated like /op, so an owner with their own commands off can still save.
+        @Override
+        public boolean checkPermission(MinecraftServer server, ICommandSender sender) {
+            if (!SharedWorldDevSessionBridge.isHostingSharedWorld() || !(sender instanceof EntityPlayerMP)) {
+                return false;
+            }
+            SharedWorldHostingManager manager = this.wiring.hostingManager().get();
+            String hostUuid = manager == null ? null : manager.activeHostPlayerUuid();
+            return hostUuid != null
+                    && CanonicalPlayerIdentity.sameUuid(((EntityPlayerMP) sender).getUniqueID().toString(), hostUuid);
+        }
+
+        @Override
+        public List<String> getTabCompletions(MinecraftServer server, ICommandSender sender, String[] args, BlockPos pos) {
+            return args.length == 1
+                    ? CommandBase.getListOfStringsMatchingLastWord(args, java.util.Collections.singletonList("save"))
+                    : new ArrayList<String>();
+        }
+
+        @Override
+        public void execute(final MinecraftServer server, final ICommandSender sender, String[] args) throws CommandException {
+            if (args.length != 1 || !"save".equalsIgnoreCase(args[0])) {
+                throw new net.minecraft.command.WrongUsageException(getUsage(sender));
+            }
+            final Supplier<SharedWorldHostingManager> hostingManager = this.wiring.hostingManager();
+            this.wiring.clientMainThreadExecutor().execute(() -> {
+                SharedWorldHostingManager manager = hostingManager.get();
+                long now = System.currentTimeMillis();
+                final SharedWorldHostingManager.ManualSaveOutcome outcome = manager == null
+                        ? SharedWorldHostingManager.ManualSaveOutcome.UNAVAILABLE
+                        : manager.requestManualSave(now);
+                final long waitSeconds = manager == null ? 0L : manager.secondsUntilManualSaveAllowed(now);
+                server.addScheduledTask(() -> {
+                    switch (outcome) {
+                        case STARTED:
+                            success(sender, Component.translatable("sharedworld.command.save.started"));
+                            break;
+                        case ALREADY_SAVING:
+                            success(sender, Component.translatable("sharedworld.command.save.already"));
+                            break;
+                        case TOO_SOON:
+                            fail(sender, Component.translatable("sharedworld.command.save.too_soon", waitSeconds));
+                            break;
+                        default:
+                            fail(sender, Component.translatable("sharedworld.command.save.unavailable"));
+                            break;
+                    }
+                });
+            });
         }
     }
 
@@ -466,10 +542,9 @@ public final class SharedWorldCommands {
             fail(source, Component.translatable("sharedworld.command.unknown_member", playerName));
             return null;
         }
-        if (CanonicalPlayerIdentity.sameUuid(member.get().playerUuid(), ownerUuid)) {
-            fail(source, Component.translatable(forbidSelf
-                    ? "sharedworld.command.ban.cannot_target_owner"
-                    : "sharedworld.command.cannot_target_owner"));
+        // /op and /deop may target the owner (turning their own commands off); /ban may not.
+        if (forbidSelf && CanonicalPlayerIdentity.sameUuid(member.get().playerUuid(), ownerUuid)) {
+            fail(source, Component.translatable("sharedworld.command.ban.cannot_target_owner"));
             return null;
         }
         if (forbidSelf && CanonicalPlayerIdentity.sameUuid(member.get().playerUuid(), runner.getUniqueID().toString())) {

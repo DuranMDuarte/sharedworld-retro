@@ -532,7 +532,8 @@ public final class EditSharedWorldScreen extends BaseScreen {
             WorldMembershipDto member = this.selectedMember();
             boolean other = member != null && !this.isSelf(member) && !"owner".equalsIgnoreCase(String.valueOf(member.role()));
             this.primary.enabled = owner && other;
-            this.secondary.enabled = owner && other;
+            // The owner can turn their own commands off too, but never remove themselves.
+            this.secondary.enabled = owner && member != null;
         } else {
             boolean has = this.selected >= 0 && this.selected < this.snapshots.size();
             this.primary.enabled = owner && has;
@@ -577,6 +578,7 @@ public final class EditSharedWorldScreen extends BaseScreen {
             return;
         }
         final boolean allow = !member.canUseCommands();
+        final boolean own = this.isSelf(member);
         this.busy = true;
         this.info("screen.sharedworld.edit_status_updating_permissions");
         this.initGui();
@@ -585,7 +587,8 @@ public final class EditSharedWorldScreen extends BaseScreen {
             public void accept(WorldMembershipDto ignored) {
                 busy = false;
                 banner.set(SharedWorldStatusBanner.Kind.SUCCESS, Component.literal(SharedWorldText.string(
-                        allow ? "screen.sharedworld.edit_status_commands_allowed" : "screen.sharedworld.edit_status_commands_revoked")));
+                        own ? (allow ? "screen.sharedworld.edit_status_own_commands_allowed" : "screen.sharedworld.edit_status_own_commands_revoked")
+                                : (allow ? "screen.sharedworld.edit_status_commands_allowed" : "screen.sharedworld.edit_status_commands_revoked"))));
                 reload();
             }
         }, new Consumer<Throwable>() {
