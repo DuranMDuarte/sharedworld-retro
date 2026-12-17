@@ -3,7 +3,7 @@ name: Build
 on:
   push:
     branches: ["forge-1.12.2"]
-    tags: ["v*"]
+    tags: ["v*", "[0-9]*-1.12.2"]
   pull_request:
   workflow_dispatch:
 
